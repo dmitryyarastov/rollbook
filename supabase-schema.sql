@@ -202,3 +202,16 @@ alter table public.sessions add column if not exists spec_back integer not null 
   check (spec_back between 0 and 1000);
 alter table public.sessions add column if not exists spec_turtle integer not null default 0
   check (spec_turtle between 0 and 1000);
+
+-- BEGIN Phase 3 logging. Apply before deploying the logging client.
+-- Visibility has its own revision. Changing it never replaces training details.
+begin;
+alter table public.sessions
+  add column if not exists notes text not null default '',
+  add column if not exists deleted boolean not null default false,
+  add column if not exists visibility_at bigint not null default 0;
+alter table public.competitions
+  add column if not exists deleted boolean not null default false,
+  add column if not exists visibility_at bigint not null default 0;
+commit;
+-- END Phase 3 logging

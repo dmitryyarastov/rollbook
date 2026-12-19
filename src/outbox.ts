@@ -2,7 +2,7 @@ import { SUPABASE_URL, SYNC_USER_ID } from './config'
 import { preferences, samePreferences } from './preferences'
 import { baseHeaders, isPushable, TIMEOUT_MS, toCompRow, toPromoRow, toRow } from './sync'
 import type { RemotePull, Table } from './sync'
-import type { AppData } from './types'
+import type { AppData, Visibility } from './types'
 
 const tables: Table[] = ['sessions', 'competitions', 'promotions']
 const key = (table: Table, id: string) => table + ':' + id
@@ -14,9 +14,14 @@ export function enqueue(before: AppData, after: AppData): AppData {
   const pending = new Set(before.pending)
   for (const table of tables) {
     if (after[table] === before[table]) continue
-    const known = new Map(before[table].map(r => [r.id, r.updatedAt] as const))
+    const known = new Map(before[table].map(r => [r.id, r] as const))
     for (const row of after[table]) {
-      if (isPushable(row) && known.get(row.id) !== row.updatedAt) pending.add(key(table, row.id))
+      if (!isPushable(row)) continue
+      const old = known.get(row.id)
+      const token = key(table, row.id)
+      if (old?.updatedAt !== row.updatedAt) pending.add(token)
+      if (old && 'visibilityAt' in row && row.visibilityAt !== ('visibilityAt' in old ? old.visibilityAt : 0))
+        pending.add('visibility:' + token)
     }
   }
   if (after.stateUpdatedAt && after.stateUpdatedAt !== before.stateUpdatedAt) pending.add('app_state')
@@ -33,16 +38,25 @@ export interface Write {
 export function plan(data: AppData, remote: RemotePull) {
   const writes: Write[] = []
   const pending: string[] = []
-  function records<T extends { id: string; updatedAt: number }>(
-    table: Table, local: T[], server: T[], encode: (r: T) => unknown,
+  function records<T extends Visibility & { id: string; updatedAt: number }>(
+    table: Table, local: T[], server: T[], encode: (r: T) => object,
   ) {
-    const versions = new Map(server.map(r => [r.id, r.updatedAt]))
+    const versions = new Map(server.map(r => [r.id, r]))
     const inserts: T[] = []
     for (const row of local) {
       if (!isPushable(row)) continue
       const version = versions.get(row.id)
-      if (version !== undefined && version >= row.updatedAt) continue
       const token = key(table, row.id)
+      if (version && (row.visibilityAt ?? 0) > (version.visibilityAt ?? 0)) {
+        const visibilityKey = 'visibility:' + token
+        pending.push(visibilityKey)
+        if (!remote.unavailable?.includes(table)) writes.push({
+          path: table + '?user_id=eq.' + SYNC_USER_ID + '&id=eq.' + encodeURIComponent(row.id) +
+            '&visibility_at=lt.' + row.visibilityAt,
+          method: 'PATCH', body: { deleted: !!row.deleted, visibility_at: row.visibilityAt }, keys: [visibilityKey],
+        })
+      }
+      if (version && version.updatedAt >= row.updatedAt) continue
       pending.push(token)
       if (remote.unavailable?.includes(table)) continue
       if (version === undefined) inserts.push(row)
@@ -51,8 +65,11 @@ export function plan(data: AppData, remote: RemotePull) {
         // concurrent equal or newer edit turns this into a zero-row response.
         const id = encodeURIComponent(row.id)
         const limit = encodeURIComponent(new Date(row.updatedAt).toISOString())
+        const body: Record<string, unknown> = { ...encode(row) }
+        delete body.deleted
+        delete body.visibility_at
         writes.push({ path: table + '?user_id=eq.' + SYNC_USER_ID + '&id=eq.' + id +
-          '&updated_at=lt.' + limit, method: 'PATCH', body: encode(row), keys: [token] })
+          '&updated_at=lt.' + limit, method: 'PATCH', body, keys: [token] })
       }
     }
     for (let i = 0; i < inserts.length; i += 100) {

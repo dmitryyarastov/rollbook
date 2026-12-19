@@ -42,9 +42,9 @@ export function SessionRow({ session: s, expanded = false, onClick }: SessionRow
                 <span className="micro">{f.short}</span>
               </span>
             ))}
-            {s.specific > 0 && specBreakdownSum(s) === 0 && (
+            {s.specific > specBreakdownSum(s) && (
               <span className="srow-stat">
-                <span className="srow-stat-n">{s.specific}</span>
+                <span className="srow-stat-n">{s.specific - specBreakdownSum(s)}</span>
                 <span className="micro">SPECIFIC</span>
               </span>
             )}
@@ -62,6 +62,7 @@ export function SessionRow({ session: s, expanded = false, onClick }: SessionRow
               <span className="micro">ROUND LEN</span>
             </span>
           </span>
+          {s.notes && <span className="session-notes">{s.notes}</span>}
           {s.tags.length > 0 && (
             <span className="srow-tags">
               {s.tags.map((t) => (

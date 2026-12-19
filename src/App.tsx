@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TabBar } from './components/TabBar'
-import { autoTitle, resolveWhen, toHhmm, toIso } from './dates'
+import { toIso } from './dates'
 import { demoData } from './demo'
 import { Home } from './screens/Home'
 import { Log } from './screens/Log'
@@ -8,16 +8,17 @@ import { Progress } from './screens/Progress'
 import { Sessions } from './screens/Sessions'
 import { Techniques } from './screens/Techniques'
 import { canonicalTag, canonicalTags, orderTagsByCurriculum } from './curriculum'
-import { withSessionTags } from './stats'
+import { sortByDateDesc, withSessionTags } from './stats'
 import { emptyData, persist, readHistory, uid, useAppData } from './store'
 import type { Snapshot } from './store'
 import { Backups, EmergencyExport, restore } from './components/Backups'
-import { specBreakdownSum } from './specific'
+import { activeHistory } from './logging'
+import { useLogbook } from './useLogbook'
 import { editPreference } from './preferences'
 import { useSync } from './useSync'
 import { isPromotionDate, isValidRank } from './belts'
 import type { Rank } from './belts'
-import type { CompForm, Competition, FocusGoal, GiFilter, LogForm, LogMode, Promotion, Session, Tab } from './types'
+import type { FocusGoal, GiFilter, Promotion, Tab } from './types'
 
 declare global {
   interface Window {
@@ -33,23 +34,6 @@ function useTodayIso(): string {
   }, [])
   return iso
 }
-
-const EMPTY_FORM: LogForm = {
-  rolls: 0,
-  specClosed: 0,
-  specMount: 0,
-  specOpen: 0,
-  specSide: 0,
-  specBack: 0,
-  specTurtle: 0,
-  roundMin: 5,
-  durationMin: 60,
-  intensity: 3,
-  gi: true,
-  tags: [],
-  when: null,
-}
-const EMPTY_COMP_FORM: CompForm = { name: '', gi: true, cardio: 0, placement: 'none', workedWell: '', didntWork: '', matches: [], tags: [] }
 
 export default function App() {
   const [initial] = useState(readHistory)
@@ -81,10 +65,9 @@ function Tracker({ initial }: { initial: Snapshot }) {
   const [tab, setTab] = useState<Tab>('dash')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [filter, setFilter] = useState<GiFilter>('All')
-  const [form, setForm] = useState<LogForm>(EMPTY_FORM)
-  const [logMode, setLogMode] = useState<LogMode>('training')
-  const [compForm, setCompForm] = useState<CompForm>(EMPTY_COMP_FORM)
-  const [saved, setSaved] = useState(false)
+  const log = useLogbook(data, change, setTab)
+  const visible = useMemo(() => activeHistory(data), [data])
+  const last = useMemo(() => sortByDateDesc(visible.sessions)[0], [visible.sessions])
 
   // Demo/reset helpers for trying the app: window.rollbook.seed() / .clear()
   useEffect(() => {
@@ -97,12 +80,6 @@ function Tracker({ initial }: { initial: Snapshot }) {
     }
   }, [update])
 
-  // Switching away from Log clears the saved confirmation (per the handoff).
-  const pickTab = (t: Tab) => {
-    setTab(t)
-    setSaved(false)
-  }
-
   // A recent-session tap on Home opens Sessions with that row expanded;
   // on Sessions itself the same tap toggles the accordion.
   const openSession = (id: string) => {
@@ -110,100 +87,13 @@ function Tracker({ initial }: { initial: Snapshot }) {
     setTab('history')
   }
 
-  const patchForm = (patch: Partial<LogForm>) => {
-    setForm((f) => ({ ...f, ...patch }))
-    setSaved(false)
-  }
-
-  const patchComp = (patch: Partial<CompForm>) => {
-    setCompForm((f) => ({ ...f, ...patch }))
-    setSaved(false)
-  }
-
-  // Both forms keep their state across a mode switch; only the confirmation clears.
-  const pickMode = (m: LogMode) => {
-    setLogMode(m)
-    setSaved(false)
-  }
-
   // Form state lives here, so every Log keystroke re-renders App; the tag
   // ordering only actually depends on the data.
+  const selectedTags = log.mode === 'comp' ? log.compForm.tags : log.form.tags
   const logTagList = useMemo(
-    () => orderTagsByCurriculum(withSessionTags(data.tagList, data.sessions)),
-    [data.tagList, data.sessions],
+    () => orderTagsByCurriculum(canonicalTags([...withSessionTags(visible.tagList, visible.sessions), ...selectedTags])),
+    [visible.tagList, visible.sessions, selectedTags],
   )
-
-  const saveSession = () => {
-    const now = new Date()
-    // The picked class time resolves to its most recent occurrence, so an
-    // evening session logged the next morning lands on the right day.
-    const start = resolveWhen(now, form.when)
-    const session: Session = {
-      id: uid(),
-      date: toIso(start),
-      createdAt: now.getTime(),
-      updatedAt: now.getTime(),
-      title: autoTitle(start),
-      gi: form.gi,
-      rolls: form.rolls,
-      // Stored total stays in lockstep with the typed breakdown.
-      specific: specBreakdownSum(form),
-      specClosed: form.specClosed,
-      specMount: form.specMount,
-      specOpen: form.specOpen,
-      specSide: form.specSide,
-      specBack: form.specBack,
-      specTurtle: form.specTurtle,
-      // Submission counting retired from the UI; historical rows keep theirs.
-      subsFor: 0,
-      subsAgainst: 0,
-      roundMin: form.roundMin,
-      durationMin: form.durationMin,
-      intensity: form.intensity,
-      tags: canonicalTags(form.tags),
-      time: toHhmm(start),
-    }
-    change((d) => ({ ...d, sessions: [...d.sessions, session] }))
-    // `when` resets too: a stale picked time would silently re-date the next
-    // session. Gi/roundMin stay because they are sticky preferences; duration
-    // and intensity reset because they are facts about this particular class.
-    setForm((f) => ({
-      ...f,
-      rolls: 0,
-      specClosed: 0,
-      specMount: 0,
-      specOpen: 0,
-      specSide: 0,
-      specBack: 0,
-      specTurtle: 0,
-      durationMin: EMPTY_FORM.durationMin,
-      intensity: EMPTY_FORM.intensity,
-      tags: [],
-      when: null,
-    }))
-    setSaved(true)
-  }
-
-  const saveComp = () => {
-    const now = new Date()
-    const comp: Competition = {
-      id: uid(),
-      date: toIso(now),
-      createdAt: now.getTime(),
-      updatedAt: now.getTime(),
-      title: compForm.name.trim() || 'Competition',
-      gi: compForm.gi,
-      cardio: compForm.cardio,
-      placement: compForm.placement,
-      workedWell: compForm.workedWell.trim(),
-      didntWork: compForm.didntWork.trim(),
-      matches: compForm.matches.map((m) => ({ ...m, submission: m.submission.trim() })),
-      tags: canonicalTags(compForm.tags),
-    }
-    change((d) => ({ ...d, competitions: [...d.competitions, comp] }))
-    setCompForm((f) => ({ ...EMPTY_COMP_FORM, gi: f.gi }))
-    setSaved(true)
-  }
 
   // A new name enters in its canonical spelling (an alias of a known tag folds
   // into that tag, so "slx" never becomes a second leaf beside Single leg X).
@@ -247,14 +137,14 @@ function Tracker({ initial }: { initial: Snapshot }) {
       <main className="screens" key={tab}>
         {tab === 'dash' && (
           <Home
-            data={data}
+            data={visible}
             todayIso={todayIso}
             progress={progress}
             retrySync={retrySync}
             backups={<Backups data={data} onRestore={backup => {
               change(current => restore(current, backup))
             }} />}
-            onSeeAll={() => pickTab('history')}
+            onSeeAll={() => setTab('history')}
             onOpenSession={openSession}
             onChangeFocus={setFocus}
           />
@@ -262,6 +152,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
         {tab === 'history' && (
           <Sessions
             data={data}
+            log={log}
             filter={filter}
             onFilter={setFilter}
             expandedId={expandedId}
@@ -269,24 +160,17 @@ function Tracker({ initial }: { initial: Snapshot }) {
           />
         )}
         {tab === 'log' && (
-          <Log
-            form={form}
-            onPatch={patchForm}
-            mode={logMode}
-            onMode={pickMode}
-            compForm={compForm}
-            onPatchComp={patchComp}
-            onSaveComp={saveComp}
-            tagList={logTagList}
-            onAddTag={addTag}
-            onSave={saveSession}
-            saved={saved && !failed}
-          />
+          <Log log={log} last={last} tagList={logTagList} onAddTag={addTag} today={todayIso} />
         )}
-        {tab === 'tech' && <Techniques data={data} todayIso={todayIso} onChangeFocus={setFocus} />}
-        {tab === 'progress' && <Progress data={data} todayIso={todayIso} onAddPromotion={addPromotion} />}
+        {tab === 'tech' && <Techniques data={visible} todayIso={todayIso} onChangeFocus={setFocus} />}
+        {tab === 'progress' && <Progress data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
       </main>
-      <TabBar tab={tab} onPick={pickTab} />
+      {!failed && log.action && <div className="log-result" role="status">
+        <span>{log.action.message} on this device</span>
+        <button onClick={log.undo}>Undo</button>
+        <button aria-label="Dismiss" onClick={log.dismiss}>×</button>
+      </div>}
+      <TabBar tab={tab} onPick={setTab} />
     </div>
   )
 }

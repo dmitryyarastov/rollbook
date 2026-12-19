@@ -625,6 +625,7 @@
   gap: 7px;
 }
 .chips--filters {
+  flex-wrap: wrap;
   margin: 14px 0 16px;
 }
 .chip {
@@ -1826,3 +1827,45 @@
   border-radius: var(--radius-md);
   cursor: pointer;
 }
+
+/* ── Logging and entry actions ── */
+.log-tools, .log-date, .template-row, .entry-actions, .tech-only, .log-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.log-tools, .entry-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.log-tools details[open] { width: 100%; }
+.log-tools summary, .log-link, .template-row button, .entry-actions button, .log-result button {
+  cursor: pointer;
+  padding: 12px 4px;
+  min-height: 44px;
+  color: var(--color-accent-300);
+  font-weight: 500;
+}
+.template-row { justify-content: space-between; margin-top: 8px; }
+.template-row button { overflow-wrap: anywhere; text-align: left; }
+.template-row button:last-child { flex-shrink: 0; }
+.log-date { margin-top: 12px; }
+.log-date input, .template-row input { min-width: 0; font-size: 16px; }
+.log-date input { color-scheme: dark; flex: 1; }
+.log-date .log-link { min-width: 44px; }
+#training-notes { margin-top: 8px; font-size: 16px; }
+.tech-only { justify-content: center; min-height: 44px; }
+.tech-only input { width: 18px; height: 18px; accent-color: var(--color-accent); }
+.entry-actions { margin: -6px 4px 12px; justify-content: flex-end; gap: 16px; }
+.session-notes { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; }
+.log-result {
+  justify-content: space-between;
+  border-top: 1px solid var(--color-accent-800);
+  padding: 8px 20px 16px;
+  background: var(--color-surface);
+}
+.log-result button { min-width: 44px; }
+.log-result span { flex: 1; }
+.save-btn:disabled, .template-row button:disabled { opacity: 0.55; cursor: default; }

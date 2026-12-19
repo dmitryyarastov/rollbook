@@ -76,10 +76,11 @@ with `--mode nosync` for any click-through.
    "round" everywhere means free rolls **plus** positional ("specific")
    rounds: `sessionRounds(s) = rolls + specific` is the one definition every
    round stat goes through (see docs/stats.md).
-3. **Sessions, competitions, and promotions (belt rank events) are
-   append-only per id.** Pull before every upload. Keep the conditional
-   writes and reconcile by ID. Deletion would require tombstones and a
-   rollout plan for older clients (see docs/sync.md).
+3. **Promotions remain append-only.** Sessions and competitions support
+   same-ID edits and reversible deletion. Keep content and visibility
+   revisions separate and continue pulling before each upload. Use full
+   history for sync and backup, active history for stats. Apply the Phase 3
+   schema addendum before deployment (see docs/sync.md).
 4. **Remote is untrusted.** Anon can insert/update (no auth yet); every pull
    goes through sanitizing mappers in `src/sync.ts`; remote never deletes
    local rows; ids starting `demo-` never sync in either direction.
@@ -119,7 +120,7 @@ with `--mode nosync` for any click-through.
   not-yet-passed picked time to yesterday, and why `LogForm.when` resets
   after each save while gi/roundMin stick.
 - `Session.subsFor`/`subsAgainst` are **historical fields**: submission
-  counting was retired from the UI in October 2026 (`saveSession` writes 0;
+  counting was retired from the UI in October 2026 (`makeSession` writes 0 for new rows;
   old rows still render a condensed subs stat). The positional "specific"
   rounds stepper took its place in the Log form, and the focus card tracks
   the **current week**, not a 30-day window — don't resurrect either old
@@ -129,8 +130,8 @@ with `--mode nosync` for any click-through.
   formats: closed guard, open guard, side control, mount, back control,
   turtle. The single list (key, Log label, history caption, curriculum
   order) is `SPEC_FORMATS` in `src/specific.ts`; the Log steppers and the
-  SessionRow stats render from it, and `saveSession` stores
-  `specBreakdownSum` as `specific`, which stays the only field round stats
+  SessionRow stats render from it, and `makeSession` stores
+  `specBreakdownSum` plus any legacy unclassified rounds as `specific`, which stays the only field round stats
   read. Because every swap round trains both sides, the guard formats feed
   **both** the Passing and Guard retention characteristics, and the mount,
   side control, back control and turtle formats feed Top control (the

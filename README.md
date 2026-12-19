@@ -50,6 +50,32 @@ Serve `dist/` from any static host (HTTPS), open it on the phone, and use
 visit, so it opens and works fully offline afterwards. Icons/manifest cover
 Android (incl. maskable) and iOS (`apple-touch-icon`).
 
+## Logging and corrections
+
+- Leave the training date on **Auto** to keep the morning-after shortcut.
+  Pick an explicit date to backfill a class or competition. A class can
+  have an unknown time. Select **Technique only** for a zero-round class.
+- **Repeat last session**, **Class templates** and **Duplicate** prefill a
+  draft for review. They omit dates, start times, notes and submission
+  history. The app asks before saving a possible duplicate.
+- Open an entry in **Sessions** to edit it. Saving a correction keeps the
+  original ID. The latest action has an **Undo** button. Deleted sessions
+  and competitions remain in backups and can be restored in **Sessions →
+  Deleted** after restarting. They do not count toward training stats or XP.
+- Drafts, unfinished edits and templates are local to this browser. Clearing
+  site data removes them. They are outside the training history JSON export.
+  Saved notes sync with the rest of the session, so avoid sensitive details
+  on a shared deployment.
+
+### Required before deploying Phase 3
+
+Export a backup first. Run only the **Phase 3 logging** section at the end
+of [supabase-schema.sql](supabase-schema.sql) on an existing installation.
+This adds session notes and two visibility columns to both history tables.
+No existing columns or rows are removed. New uploads require these columns.
+Refresh every device after deployment. Older clients can show deleted entries
+and include them in totals. See [sync details](docs/sync.md).
+
 ## Backup and recovery
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**
@@ -82,8 +108,7 @@ Retries start after two seconds and back off to five minutes. Use **Retry now**
 after fixing a connection or table issue. A missing competitions or promotions
 table leaves its records queued. A local save failure pauses sync.
 
-No schema migration is required. Update all devices to this build because
-older clients still use unconditional writes. See [the protocol](docs/sync.md).
+The Phase 3 schema addendum above is required for logging. See [the protocol](docs/sync.md).
 
 - Schema: [supabase-schema.sql](supabase-schema.sql) (run once in the SQL editor).
   On an existing project, run each delimited addendum section at the bottom
@@ -269,7 +294,9 @@ src/
   outbox.ts      Durable work list, upload plan and conditional writes
   syncRunner.ts  Serialized cycles, acknowledgements and retries (useSync.ts binds React)
   demo.ts        deterministic demo seed, anchored to "today"
-  App.tsx        tab/UI state, save flows, window.rollbook helpers
+  App.tsx        tab/UI state, active history, window.rollbook helpers
+  logging.ts     session and competition corrections, duplication and undo
+  useLogbook.ts  drafts, templates and save actions
   components/    TabBar, Chip, Stepper, SessionRow, CompRow, FocusCard,
                  BeltGlyph, BeltCard
   screens/       Home, Sessions, Log, Techniques, Progress

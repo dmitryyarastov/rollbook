@@ -2,7 +2,13 @@ export type RoundMin = 4 | 5 | 6 | 8
 /** Whole-session perceived intensity: 1 = easy, 5 = maximal. */
 export type SessionIntensity = 1 | 2 | 3 | 4 | 5
 
-export interface Session {
+export interface Visibility {
+  deleted?: boolean
+  visibilityAt?: number
+}
+
+export interface Session extends Visibility {
+  notes?: string
   id: string
   /** Local calendar date, `yyyy-mm-dd`. Never derived via toISOString(). */
   date: string
@@ -53,8 +59,7 @@ export interface CompMatch {
   submission: string
 }
 
-/** A competition entry — append-only per id, like Session (keeps blind upsert safe). */
-export interface Competition {
+export interface Competition extends Visibility {
   id: string
   /** Local calendar date, `yyyy-mm-dd`. Never derived via toISOString(). */
   date: string
@@ -125,6 +130,10 @@ export type Tab = 'dash' | 'history' | 'log' | 'tech' | 'progress'
 export type GiFilter = 'All' | 'Gi' | 'No-Gi'
 
 export interface LogForm {
+  date: string
+  notes: string
+  techniqueOnly: boolean
+  untyped: number
   rolls: number
   specClosed: number
   specMount: number
@@ -134,9 +143,9 @@ export interface LogForm {
   specTurtle: number
   roundMin: RoundMin
   /** Whole class/open-mat duration in minutes. */
-  durationMin: number
+  durationMin: number | null
   /** Whole-session RPE on a 1–5 scale. */
-  intensity: SessionIntensity
+  intensity: SessionIntensity | null
   gi: boolean
   tags: string[]
   /** Picked start time 'HH:MM', or null = "now". */
@@ -146,6 +155,7 @@ export interface LogForm {
 export type LogMode = 'training' | 'comp'
 
 export interface CompForm {
+  date: string
   name: string
   gi: boolean
   cardio: CardioRating
