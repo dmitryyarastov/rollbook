@@ -115,6 +115,12 @@ Open **Progress → Planner**, use the Home shortcut or select a date in Calenda
 
 Plans share settings sync and backups. Update each device before editing. Concurrent changes to settings use the latest settings version as a whole.
 
+## Schedule adherence and make-ups
+
+In **Progress → Planner**, review attendance for the selected week, the last 28 days or the last 84 days. Only plans with matching logs and missed dates enter the percentage. A diamond on Calendar marks a missed date. If you trained but forgot to log it, open that week and use **Log session**. A matching backdated entry updates adherence automatically.
+
+**Reschedule** moves one upcoming session. For a missed date, it schedules a separate make-up and keeps the original miss visible. Review missed sessions to find earlier dates and their linked make-ups. Choosing an occupied start time leaves the plan unchanged. Removing a plan through Edit plan also removes that date from adherence calculations. The training log is independent.
+
 ## Backup and recovery
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**

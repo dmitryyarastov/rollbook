@@ -116,6 +116,8 @@ export interface TrainingGoal {
 }
 
 export interface PlannedSession {
+  /** Original missed slot, if this is its make-up. */
+  makeupFor?: string
   id: string
   date: string
   time: string

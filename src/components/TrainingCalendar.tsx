@@ -25,8 +25,9 @@ export function TrainingCalendar({ data, today, onPlanner }: { data: AppData; to
   const day = days[parseIso(selected).getDate() - 1]
   const pick = (iso?: string) => { setChoice(iso); setExpanded(undefined) }
   const plans = plannedSessions(data, today)
-  const plannedDates = new Set(plans.filter(p => !p.logged).map(p => p.slot.date))
+  const plannedDates = new Set(plans.filter(p => !p.logged && !p.missed).map(p => p.slot.date))
 
+  const missedDates = new Set(plans.filter(p => p.missed).map(p => p.slot.date))
   return <>
     <section className="card card--lg analytics calendar">
       <div className="calendar-heading">
@@ -46,12 +47,13 @@ export function TrainingCalendar({ data, today, onPlanner }: { data: AppData; to
           const label = d.date + ', ' + (d.date > today ? 'future' : d.entries.length
             ? d.entries.length + (d.entries.length === 1 ? ' entry, ' : ' entries, ') + labels.join(', ') : 'nothing logged')
           return <button key={d.date} className="calendar-date" style={i === 0 ? { gridColumnStart: leading + 1 } : undefined}
-            aria-label={label + (plannedDates.has(d.date) ? ', scheduled' : '')} aria-pressed={d.date === selected} aria-current={d.date === today ? 'date' : undefined}
+            aria-label={label + (missedDates.has(d.date) ? ', missed' : '') + (plannedDates.has(d.date) ? ', scheduled' : '')} aria-pressed={d.date === selected} aria-current={d.date === today ? 'date' : undefined}
             onClick={() => pick(d.date)}>
             {d.avgRpe !== null && <span className={'calendar-rpe bar-heat--rpe' + rpeStep(d.avgRpe)} />}
             {i + 1}
             {d.entries.length > 1 && <small>{d.entries.length}</small>}
             <span className="calendar-marks" aria-hidden="true">
+              {missedDates.has(d.date) && <span className="calendar-missed" />}
               {plannedDates.has(d.date) && <span className="calendar-plan" />}
               {d.gi && <span className="calendar-gi" />}
               {d.noGi && <span className="calendar-nogi" />}
@@ -62,6 +64,7 @@ export function TrainingCalendar({ data, today, onPlanner }: { data: AppData; to
       </div>
       <div className="calendar-legend">
         <span><i className="calendar-plan" />Scheduled</span>
+        <span><i className="calendar-missed" />Missed</span>
         <span><i className="calendar-gi" />Gi</span>
         <span><i className="calendar-nogi" />No-Gi</span>
         <span><Trophy size={13} />Competition</span>
@@ -70,8 +73,8 @@ export function TrainingCalendar({ data, today, onPlanner }: { data: AppData; to
     </section>
     <div className="section-label label-row">{fmtToday(selected)} · {selected.slice(0, 4)}</div>
     <div className="slist" aria-live="polite">
-      {plans.filter(p => p.slot.date === selected).map(({ slot, logged }) =>
-        <div key={slot.id} className="analysis-line plan-detail">{slot.time} · {slot.title} · {slot.gi ? 'Gi' : 'No-Gi'} · {logged ? 'Logged' : 'Scheduled'}</div>)}
+      {plans.filter(p => p.slot.date === selected).map(({ slot, logged, missed }) =>
+        <div key={slot.id} className="analysis-line plan-detail">{slot.time} · {slot.title} · {slot.gi ? 'Gi' : 'No-Gi'} · {logged ? 'Logged' : missed ? 'Missed' : 'Scheduled'}{slot.makeupFor && ' · Make-up'}</div>)}
       <button className="log-link" onClick={() => onPlanner(selected)}>Open planner for {fmtToday(selected)}</button>
       {day.sessions > 0 && <div className="analysis-caption">
         {timeLabel(day.minutes)} training · {day.rounds} rounds · Load {day.load ?? '—'}

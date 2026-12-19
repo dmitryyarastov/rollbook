@@ -1892,6 +1892,9 @@
 .plan-detail, .plan-next { overflow-wrap: anywhere; }
 .plan-next { width: 100%; text-align: left; padding: 12px 0 0; min-height: 44px; }
 .plan-next span:last-child { color: var(--color-accent-300); }
+.adherence .chips { margin-top: 12px; }
+.adherence .chip { flex: 1 0 auto; min-height: 44px; font-size: 13px; }
+.calendar-missed { display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); background: var(--color-neutral-400); }
 .calendar-plan { width: 8px; height: 8px; border: 1px solid var(--color-accent-300); border-radius: 2px; }
 @media (max-width: 390px) {
   .progress-views button:nth-child(4) { font-size: 12px; }
