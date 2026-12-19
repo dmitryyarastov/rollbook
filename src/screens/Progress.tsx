@@ -1,6 +1,8 @@
 import { Check, DotsThree, Flame } from '@phosphor-icons/react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { Rank } from '../belts'
+import { Training } from '../components/Training'
+import { TrainingCalendar } from '../components/TrainingCalendar'
 import { BeltCard } from '../components/BeltCard'
 import { BarLegend, SplitBar } from '../components/SplitBar'
 import { fmtShort } from '../dates'
@@ -23,7 +25,24 @@ interface ProgressProps {
   onAddPromotion: (rank: Rank, dateIso: string) => void
 }
 
-export function Progress({ data, todayIso, onAddPromotion }: ProgressProps) {
+export function Progress(props: ProgressProps) {
+  const [view, setView] = useState<'Overview' | 'Training' | 'Calendar'>('Overview')
+  return (
+    <div className="screen">
+      <h1 className="screen-title">Progress</h1>
+      <div className="progress-views" role="group" aria-label="Progress view">
+        {(['Overview', 'Training', 'Calendar'] as const).map(v => (
+          <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>
+        ))}
+      </div>
+      {view === 'Overview' && <Overview {...props} />}
+      {view === 'Training' && <Training sessions={props.data.sessions} today={props.todayIso} />}
+      {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso} />}
+    </div>
+  )
+}
+
+function Overview({ data, todayIso, onAddPromotion }: ProgressProps) {
   const goal = data.settings.weeklyGoal
   const st = streak(data.sessions, goal, todayIso)
   const vol = volume12wSplit(data.sessions, todayIso)
@@ -59,9 +78,7 @@ export function Progress({ data, todayIso, onAddPromotion }: ProgressProps) {
   }, [data.sessions, data.competitions, data.focus.tag, goal, st.weeks, todayIso])
 
   return (
-    <div className="screen">
-      <h1 className="screen-title">Progress</h1>
-      <div className="screen-sub">Consistency beats intensity.</div>
+    <>
 
       <section className="card card--lg streak-card">
         <div className="ring-wrap">
@@ -133,7 +150,7 @@ export function Progress({ data, todayIso, onAddPromotion }: ProgressProps) {
           ))}
         </div>
         <div className="vol-x">
-          <span>12 wks ago</span>
+          <span>11 wks ago</span>
           <span>this week</span>
         </div>
         <BarLegend />
@@ -225,7 +242,7 @@ export function Progress({ data, todayIso, onAddPromotion }: ProgressProps) {
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 }
 

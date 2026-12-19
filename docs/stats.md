@@ -1,6 +1,6 @@
 # Stats
 
-All derived numbers on screen come from `src/stats.ts` — plus `src/xp.ts`, the XP/gamification layer documented at the bottom of this file, which builds on stats, `src/belts.ts`, the belt-rank readouts derived from stored rank events, and `src/tree.ts`, the skill tree (the last section before the coupling table). Every function is pure and side-effect-free; anything time-dependent takes `todayIso` (a local `yyyy-mm-dd` string) as an explicit parameter. Date arithmetic comes from `src/dates.ts` (local-parts only; `toISOString()`/UTC APIs are banned for calendar dates — see [architecture.md](architecture.md)). Weeks are Monday–Sunday everywhere.
+Derived numbers on screen come from `src/stats.ts` and `src/training.ts` — plus `src/xp.ts`, the XP/gamification layer documented at the bottom of this file, which builds on stats, `src/belts.ts`, the belt-rank readouts derived from stored rank events, and `src/tree.ts`, the skill tree (the last section before the coupling table). Every function is pure and side-effect-free; anything time-dependent takes `todayIso` (a local `yyyy-mm-dd` string) as an explicit parameter. Date arithmetic comes from `src/dates.ts` (local-parts only; `toISOString()`/UTC APIs are banned for calendar dates — see [architecture.md](architecture.md)). Weeks are Monday–Sunday everywhere.
 
 ## Contracts that hold across the whole module
 
@@ -10,6 +10,37 @@ All derived numbers on screen come from `src/stats.ts` — plus `src/xp.ts`, the
 - **Mat hours are a deliberate lower bound.** `sessionMinutes = sessionRounds(s) * s.roundMin`; `sessionHours` divides by 60. Only logged sparring rounds (free + specific) count — warm-ups, drilling, and technique time are excluded on purpose. UI labels ("mat hours" in `src/screens/Home.tsx`, "Mat hours · year" in `src/screens/Progress.tsx`) accept this undercount; do not "fix" it by folding in the separate whole-session `durationMin`, which deliberately stays an independent load measure.
 - **30-day windows are inclusive of both ends**: `last30d` filters `date >= addDays(todayIso, -29) && date <= todayIso` — exactly 30 calendar days ending today. Tested boundary: day −29 in, day −30 out.
 - **All sorts are non-mutating** (spread-copy before `.sort`).
+
+## Training analytics and calendar
+
+`src/training.ts` reads local dates. It excludes deleted entries and dates
+after the supplied reporting day. No function writes to storage. Only the
+calendar accepts competitions, for display and event counts.
+
+- **Load** sums `durationMin × intensity` per session, including classes without
+  sparring. Training minutes and average class length use sessions with
+  duration. Average RPE uses the arithmetic mean of rated classes. This differs
+  from the rounds-weighted heat on the Overview volume chart.
+- **Time breakdown** sums free rolls × logged round length and typed specific
+  rounds × 4 minutes per 2+2 swap. Unclassified positional rounds retain their
+  original length. Cap the typed count at the stored specific total. This
+  estimate leaves the established mat-hours series and XP untouched.
+- **Sparring share** divides sparring minutes in timed classes by the same
+  classes' training minutes. Hide the percentage if any paired session has
+  more sparring than total time, or if no duration is available.
+- **Missing data** gives an unknown total when no class has the measurement.
+  Partial totals include recorded values with coverage counts. Empty weeks
+  contribute zero. Omit percent changes against a zero baseline or incomplete
+  measurements. Rounds are independent of duration and RPE.
+- **Trends** show 12 Monday-start weeks. Compare through the same weekday in
+  the prior week and average the four full weeks before the selected week.
+  Withhold the baseline if those four weeks lack required measurements.
+- **Calendar** uses local month boundaries, Monday-first alignment and one
+  active training day per distinct date. Day details reuse history rows.
+  Calendar markers indicate Gi, No-Gi, competition, average RPE and multiple
+  entries. A competition-only day does not count as a training day.
+
+Tests are in `src/training.test.ts`.
 
 ## Function reference
 
