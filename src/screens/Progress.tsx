@@ -1,6 +1,8 @@
 import { Check, DotsThree, Flame } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { Rank } from '../belts'
+import { CompetitionReport } from '../components/CompetitionReport'
+import { Goals, type UpdateGoals } from '../components/Goals'
 import { Training } from '../components/Training'
 import { TrainingCalendar } from '../components/TrainingCalendar'
 import { BeltCard } from '../components/BeltCard'
@@ -22,21 +24,26 @@ import { characteristics, characterLevel, sessionsToNext, totalXp, yearXp } from
 interface ProgressProps {
   data: AppData
   todayIso: string
+  onGoals: UpdateGoals
   onAddPromotion: (rank: Rank, dateIso: string) => void
 }
 
+const views = ['Overview', 'Training', 'Calendar', 'Competition', 'Goals'] as const
+
 export function Progress(props: ProgressProps) {
-  const [view, setView] = useState<'Overview' | 'Training' | 'Calendar'>('Overview')
+  const [view, setView] = useState<typeof views[number]>('Overview')
   return (
     <div className="screen">
       <h1 className="screen-title">Progress</h1>
       <div className="progress-views" role="group" aria-label="Progress view">
-        {(['Overview', 'Training', 'Calendar'] as const).map(v => (
+        {views.map(v => (
           <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>
         ))}
       </div>
       {view === 'Overview' && <Overview {...props} />}
       {view === 'Training' && <Training sessions={props.data.sessions} today={props.todayIso} />}
+      {view === 'Competition' && <CompetitionReport rows={props.data.competitions} today={props.todayIso} />}
+      {view === 'Goals' && <Goals data={props.data} today={props.todayIso} onGoals={props.onGoals} />}
       {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso} />}
     </div>
   )

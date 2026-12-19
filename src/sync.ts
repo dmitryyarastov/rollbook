@@ -1,4 +1,5 @@
 /** PostgREST row mapping, reconciliation and paginated reads. */
+import { readGoals } from './goals'
 import { mergePreferences, readClocks } from './preferences'
 import { SUPABASE_ANON_KEY, SUPABASE_URL, SYNC_USER_ID } from './config'
 import { canonicalTag, canonicalTags } from './curriculum'
@@ -305,6 +306,8 @@ export function fromStateRow(r: unknown): RemoteState | null {
   const s = (typeof o.state === 'object' && o.state !== null ? o.state : {}) as Record<string, unknown>
   const focus = (typeof s.focus === 'object' && s.focus !== null ? s.focus : {}) as Record<string, unknown>
   const settings = (typeof s.settings === 'object' && s.settings !== null ? s.settings : {}) as Record<string, unknown>
+  const goals = settings.trainingGoals === undefined ? undefined : readGoals(settings.trainingGoals)
+  if (goals === null) return null
   return {
     focus: {
       title: typeof focus.title === 'string' ? focus.title : base.focus.title,
@@ -323,6 +326,7 @@ export function fromStateRow(r: unknown): RemoteState | null {
           : base.settings.weeklyGoal,
       showMilestones:
         typeof settings.showMilestones === 'boolean' ? settings.showMilestones : base.settings.showMilestones,
+      ...(goals && { trainingGoals: goals }),
     },
     updatedAt,
     version: o.updated_at as string,

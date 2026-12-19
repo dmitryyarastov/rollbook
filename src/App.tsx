@@ -4,6 +4,7 @@ import { toIso } from './dates'
 import { demoData } from './demo'
 import { Home } from './screens/Home'
 import { Log } from './screens/Log'
+import type { UpdateGoals } from './components/Goals'
 import { Progress } from './screens/Progress'
 import { Sessions } from './screens/Sessions'
 import { Techniques } from './screens/Techniques'
@@ -122,6 +123,13 @@ function Tracker({ initial }: { initial: Snapshot }) {
     change((d) => ({ ...d, promotions: [...d.promotions, promotion] }))
   }
 
+  const setGoals: UpdateGoals = update => {
+    const stamp = Date.now()
+    change(d => editPreference(d, 'settings', {
+      ...d.settings, trainingGoals: update(d.settings.trainingGoals ?? []),
+    }, stamp))
+  }
+
   const setFocus = (focus: FocusGoal) => {
     const stamp = Date.now()
     change((d) => editPreference(d, 'focus', focus, stamp))
@@ -163,7 +171,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
           <Log log={log} last={last} tagList={logTagList} onAddTag={addTag} today={todayIso} />
         )}
         {tab === 'tech' && <Techniques data={visible} todayIso={todayIso} onChangeFocus={setFocus} />}
-        {tab === 'progress' && <Progress data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
+        {tab === 'progress' && <Progress onGoals={setGoals} data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
       </main>
       {!failed && log.action && <div className="log-result" role="status">
         <span>{log.action.message} on this device</span>

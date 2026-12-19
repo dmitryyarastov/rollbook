@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Development } from '../components/Development'
 import { FocusCard } from '../components/FocusCard'
 import { SkillTree } from '../components/SkillTree'
 import { groupTagsByCurriculum } from '../curriculum'
@@ -13,6 +14,7 @@ interface TechniquesProps {
 }
 
 export function Techniques({ data, todayIso, onChangeFocus }: TechniquesProps) {
+  const [report, show] = useState(false)
   const { top, max, byName, sections, tree } = useMemo(() => {
     const counts = tagCounts30d(data.sessions, todayIso)
     const top = counts.filter((c) => c.n > 0).slice(0, 6)
@@ -39,6 +41,11 @@ export function Techniques({ data, todayIso, onChangeFocus }: TechniquesProps) {
   return (
     <div className="screen">
       <h1 className="screen-title">Techniques</h1>
+      <div className="progress-views tech-views" role="group" aria-label="Technique view">
+        <button aria-pressed={!report} onClick={() => show(false)}>My game</button>
+        <button aria-pressed={report} onClick={() => show(true)}>Development</button>
+      </div>
+      {report ? <Development data={data} today={todayIso} /> : <>
       <div className="screen-sub">What you've been working, last 30 days.</div>
 
       <FocusCard
@@ -91,6 +98,7 @@ export function Techniques({ data, todayIso, onChangeFocus }: TechniquesProps) {
           ))}
         </div>
       ))}
+      </>}
     </div>
   )
 }

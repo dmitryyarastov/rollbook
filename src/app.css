@@ -1873,11 +1873,18 @@
 /* ── Progress analytics ── */
 .progress-views {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin-top: 12px;
   border-bottom: 1px solid var(--color-neutral-800);
 }
+.report { margin-top: 14px; overflow-wrap: anywhere; font-size: 14px; }
+.report .input { margin: 8px 0; min-height: 44px; font-size: 16px; }
+.report label { display: block; margin-top: 10px; }
+.report strong { font-weight: 500; }
+.report-row { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--color-neutral-800); }
+.progress-views button:nth-child(n+4), .tech-views button { grid-column: span 3; }
 .progress-views button {
+  grid-column: span 2;
   text-align: center;
   min-height: 44px;
   font-size: 14px;
