@@ -77,6 +77,14 @@ No existing columns or rows are removed. New uploads require these columns.
 Refresh every device after deployment. Older clients can show deleted entries
 and include them in totals. See [sync details](docs/sync.md).
 
+## Search and filter history
+
+Open **Sessions** and enter words from a title, note, date, technique, submission or competition reflection. Words can match different fields in the same entry. Technique aliases such as SLX are searchable. Use **Filters** to choose a date range, technique or entry type. Training has activity and intensity filters. Competitions have match result and placement filters. Combine these with Gi or No-Gi.
+
+**Results summary** separates training totals from competition records. A match result selects entire events, so the summary includes all matches at those events. Deleted entries are searchable separately and excluded from totals. **Clear all** returns to active history.
+
+Search text and filters stay in memory during navigation and edits. Opening recent history from Home resets the filters. Reloading the app clears them. They are never stored in backups or synced.
+
 ## Training analytics
 
 **Progress → Training** shows the last 12 Monday-start weeks. Choose Load,

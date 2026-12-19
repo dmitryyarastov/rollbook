@@ -158,9 +158,9 @@ export function Home({ data, todayIso, progress, retrySync, onPlanner, onSeeAll,
         <div className="slist">
           {recent.map((e) =>
             e.kind === 'session' ? (
-              <SessionRow key={e.item.id} session={e.item} onClick={() => onOpenSession(e.item.id)} />
+              <SessionRow key={e.kind + ':' + e.item.id} session={e.item} onClick={() => onOpenSession(e.kind + ':' + e.item.id)} />
             ) : (
-              <CompRow key={e.item.id} comp={e.item} onClick={() => onOpenSession(e.item.id)} />
+              <CompRow key={e.kind + ':' + e.item.id} comp={e.item} onClick={() => onOpenSession(e.kind + ':' + e.item.id)} />
             ),
           )}
         </div>

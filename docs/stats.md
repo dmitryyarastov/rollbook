@@ -11,6 +11,12 @@ Derived numbers on screen come from `src/stats.ts` and `src/training.ts` — plu
 - **30-day windows are inclusive of both ends**: `last30d` filters `date >= addDays(todayIso, -29) && date <= todayIso` — exactly 30 calendar days ending today. Tested boundary: day −29 in, day −30 out.
 - **All sorts are non-mutating** (spread-copy before `.sort`).
 
+## Filtered history
+
+`historySearch.ts` indexes the existing newest-first feed locally. All search words must appear as literal substrings in the same entry, ignoring case and accents. The technique selector matches a whole canonical tag. Date endpoints are inclusive local dates. Last 30 days starts 29 days before today.
+
+Free and positional filters each require at least one corresponding round. A mixed session can match either. Technique only means zero total rounds. Every matching session contributes all its rounds, including positional rounds. Duration and load use recorded measurements only and show coverage. A selected match outcome requires at least one such match at an event. Win rate includes all matches, including draws, at matching events. Deleted rows are omitted from all summaries.
+
 ## Training analytics and calendar
 
 `src/training.ts` reads local dates. It excludes deleted entries and dates

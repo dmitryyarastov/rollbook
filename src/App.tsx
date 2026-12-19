@@ -6,6 +6,7 @@ import { Home } from './screens/Home'
 import { Log } from './screens/Log'
 import type { UpdateGoals } from './components/Goals'
 import { Progress } from './screens/Progress'
+import { clearFilters } from './historySearch'
 import { Sessions } from './screens/Sessions'
 import { Techniques } from './screens/Techniques'
 import { canonicalTag, canonicalTags, orderTagsByCurriculum } from './curriculum'
@@ -19,7 +20,7 @@ import { editPreference } from './preferences'
 import { useSync } from './useSync'
 import { isPromotionDate, isValidRank } from './belts'
 import type { Rank } from './belts'
-import type { FocusGoal, GiFilter, Promotion, Tab, TechniqueWeek, TrainingPlan } from './types'
+import type { FocusGoal, Promotion, Tab, TechniqueWeek, TrainingPlan } from './types'
 
 declare global {
   interface Window {
@@ -66,7 +67,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
   const [tab, setTab] = useState<Tab>('dash')
   const [planDay, setPlanDay] = useState<string>()
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [filter, setFilter] = useState<GiFilter>('All')
+  const [filter, setFilter] = useState(clearFilters)
   const log = useLogbook(data, change, setTab)
   const visible = useMemo(() => activeHistory(data), [data])
   const last = useMemo(() => sortByDateDesc(visible.sessions)[0], [visible.sessions])
@@ -85,6 +86,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
   // A recent-session tap on Home opens Sessions with that row expanded;
   // on Sessions itself the same tap toggles the accordion.
   const openSession = (id: string) => {
+    if (tab !== 'history') setFilter(clearFilters)
     setExpandedId((cur) => (tab === 'history' && cur === id ? null : id))
     setTab('history')
   }
@@ -171,7 +173,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
               change(current => restore(current, backup))
             }} />}
             onPlanner={date => { setPlanDay(date); setTab('progress') }}
-            onSeeAll={() => setTab('history')}
+            onSeeAll={() => { setFilter(clearFilters); setExpandedId(null); setTab('history') }}
             onOpenSession={openSession}
             onChangeFocus={setFocus}
           />
@@ -180,6 +182,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
           <Sessions
             data={data}
             log={log}
+            today={todayIso}
             filter={filter}
             onFilter={setFilter}
             expandedId={expandedId}
