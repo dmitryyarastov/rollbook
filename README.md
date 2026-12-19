@@ -85,6 +85,12 @@ Open **Sessions** and enter words from a title, note, date, technique, submissio
 
 Search text and filters stay in memory during navigation and edits. Opening recent history from Home resets the filters. Reloading the app clears them. They are never stored in backups or synced.
 
+## Training reports and CSV
+
+Open **Progress → Training → Reports**. Pick the last 30 days, week to date, month to date, year to date or your own inclusive dates. The default comparison covers the same number of days immediately before the selected start. Choose **Custom dates** to compare different periods. The Gi filter applies to both sides. Sessions per 7 days helps compare ranges of different lengths.
+
+**Export comparison CSV** downloads both periods and their differences. **Export sessions CSV** downloads the selected period only, oldest first. Notes are optional and off by default. Files include training data, so share them only with intended recipients. Both downloads are created locally. Keep using JSON backups for restoration.
+
 ## Training analytics
 
 **Progress → Training** shows the last 12 Monday-start weeks. Choose Load,
