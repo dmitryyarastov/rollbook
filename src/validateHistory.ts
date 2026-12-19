@@ -1,3 +1,4 @@
+import { MAX_POINTS, MAX_ROUNDS } from './limits'
 import { readGoals } from './goals'
 import { isValidRank } from './belts'
 import { parseIso, toIso } from './dates'
@@ -34,9 +35,9 @@ export function validateHistory(d: AppData) {
   for (const s of d.sessions) {
     check(s.notes === undefined || typeof s.notes === 'string')
     check(typeof s.title === 'string' && typeof s.gi === 'boolean' && strings(s.tags))
-    check([4, 5, 6, 8].includes(s.roundMin) && count(s.rolls, 1000) && count(s.subsFor) && count(s.subsAgainst))
-    check(s.specific === undefined || count(s.specific, 1000))
-    for (const { key } of SPEC_FORMATS) check(s[key] === undefined || count(s[key], 1000))
+    check([4, 5, 6, 8].includes(s.roundMin) && count(s.rolls, MAX_ROUNDS) && count(s.subsFor) && count(s.subsAgainst))
+    check(s.specific === undefined || count(s.specific, MAX_ROUNDS))
+    for (const { key } of SPEC_FORMATS) check(s[key] === undefined || count(s[key], MAX_ROUNDS))
     check(s.durationMin == null || (count(s.durationMin, 600) && s.durationMin > 0))
     check(s.intensity == null || [1, 2, 3, 4, 5].includes(s.intensity))
     check(s.time == null || (typeof s.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)))
@@ -48,7 +49,7 @@ export function validateHistory(d: AppData) {
     check((c.tags === undefined || strings(c.tags)) && Array.isArray(c.matches))
     for (const m of c.matches) {
       check(m && ['win', 'loss', 'draw'].includes(m.outcome) && typeof m.submission === 'string')
-      check(count(m.myPoints, 1000) && count(m.theirPoints, 1000))
+      check(count(m.myPoints, MAX_POINTS) && count(m.theirPoints, MAX_POINTS))
     }
   }
   for (const p of d.promotions ?? []) check(stamp(p.updatedAt) && isValidRank(p))

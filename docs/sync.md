@@ -76,7 +76,7 @@ or migration is installed.
 
 ## mergeById semantics
 
-`src/sync.ts` — `mergeById<T extends Mergeable>` is one generic used by `mergeSessions`, `mergeCompetitions`, and `mergePromotions` **so entity merge semantics can never drift** — do not fork it. (`mergePromotions` passes no tie predicate; merged order is irrelevant for rank events, since `rankTimeline` (src/belts.ts) orders them itself.) Rules, per id:
+`src/reconcile.ts` — `mergeById<T extends Mergeable>` is one generic used by `mergeSessions`, `mergeCompetitions`, and `mergePromotions` **so entity merge semantics can never drift** — do not fork it. (`mergePromotions` passes no tie predicate; merged order is irrelevant for rank events, since `rankTimeline` (src/belts.ts) orders them itself.) Rules, per id:
 
 1. Strictly-newer remote (`r.updatedAt > l.updatedAt`) replaces local; **ties keep local** (so a re-pull of your own push is a no-op). `mergeById` takes an optional `preferRemoteOnTie(l, r)` predicate; `mergeSessions` passes `recoversBreakdown`, which on an exact tie lets the **richer copy win**: the remote row replaces local when it carries **more typed specific rounds** (`specBreakdownSum(r) > specBreakdownSum(l)`, src/specific.ts), provided both copies agree on the `specific` total and the remote breakdown stays **within** it (`specBreakdownSum(r) <= r.specific` — app-written rows keep breakdown === `specific`). This repairs version skew: a build that predates a `spec_*` column drops it on pull, and after that device updates, `normalize()` backfills zero — the same row at the same `updatedAt`, minus part of its breakdown. For a pre-format build that is the whole breakdown; for a build that knew only some formats it is just the newer ones (a row with 1 closed-guard + 2 side-control rounds, pulled by a closed/mount/open build, keeps its 1 and loses the 2). That partial loss is why the rule compares sums instead of the original "all-zero local vs non-zero remote" test, which it would have slipped past. The rule is one-directional by construction: a poorer remote copy never replaces real local values, a different total is treated as a different fact (no replacement), and a remote breakdown exceeding its own total — impossible for an app-written row, so tampering — is never adopted. Pinned by the three "version skew" tests in `src/sync.test.ts` (all-zero, partial, over-total).
 2. Remote-only rows are appended, sorted by `date` asc then `createdAt` asc (string compare on the yyyy-mm-dd date — correct, and no JS `Date` involved).
@@ -129,7 +129,7 @@ Whitelisted value sets are **triple-declared** — TS union, pull-sanitizer whit
 
 1. **`src/types.ts`** — add the field to `Session` (union type if it's an enum).
 2. **`src/store.ts` — `load`** — default the field for pre-existing localStorage blobs (as `time: typeof s.time === 'string' ? s.time : null` does).
-3. **`src/sync.ts`** — extend `SessionRow`, `toRow`, and `fromRow` (sanitizer rule: drop-row vs clamp, matching the table above).
+3. **`src/syncRows.ts`** — extend `SessionRow`, `toRow`, and `fromRow` (sanitizer rule: drop-row vs clamp, matching the table above).
 4. **`supabase-schema.sql`** — append a new delimited, **idempotent** addendum section (`alter table … add column if not exists`, plus a CHECK mirroring the TS/sanitizer whitelist). Never edit earlier sections — they are a run history. The anon key cannot DDL: apply the section through the Supabase MCP server (`apply_migration`, connected for training-hub sessions since 2026-10) after showing the owner the SQL, or have the owner paste it into the Supabase SQL editor.
 5. **Ordering: run the ALTER before deploying the build that pushes the column.** A push from the new build against the old schema is a 400 (PGRST204) and sync goes loud-red until the ALTER runs. Pushing to `main` deploys (GitHub Pages), so: run SQL first, then push the commit.
 6. **`src/sync.test.ts`** — extend the round-trip test (`fromRow(toRow(s))` ms-exact) and add malformed-value cases for the sanitizer rule.
@@ -142,7 +142,7 @@ Model it on competitions end-to-end. Promotions (belt rank events, October 2026)
 
 1. Use an append-only entity with id, date, createdAt and updatedAt.
 2. Add the type, defaults, validation, normalization, backup and restore paths.
-3. Add row mapping, merge and pagination in `sync.ts`, plus queue keys and conditional writes in `outbox.ts`.
+3. Add row mapping in `syncRows.ts`, merge behavior in `reconcile.ts` and pagination in `sync.ts`, plus queue keys and conditional writes in `outbox.ts`.
 4. Missing optional tables must report partial coverage and retain pending work.
 5. `supabase-schema.sql` addendum: table with CHECKs, index on `(user_id, date)`, RLS enable, drop-then-create anon select/insert/update policies (`with check (user_id = 'dmitrii')`), and `revoke delete … from anon`. No timestamp defaults/triggers. *Promotions:* "Belt promotions (added 2026-10)" — a `belt in (…)` check plus a named cross-field `promotions_stripes_check` (the cap depends on the belt), the pattern for any rule that spans two columns.
 6. Stats stay entity-proof by type: every training aggregate in `src/stats.ts` takes `Session[]` only (the deliberate competition-aware exports are `historyFeed`, the render-only history list, and the goal milestones `medalMilestone`/`openGuardMilestone`), so new entities cannot leak into streak/hours/rounds by accident — preserve that (see [stats.md](stats.md)). *Promotions:* read only by `src/belts.ts` and the UI; neither stats nor XP sees them.
@@ -152,7 +152,7 @@ Model it on competitions end-to-end. Promotions (belt rank events, October 2026)
 
 | If you change… | You must also change… |
 |---|---|
-| any whitelisted value set (`RoundMin`, `CardioRating`, `Placement`, `Belt`, `time` format, …) | all three declarations: `src/types.ts` union, `src/sync.ts` sanitizer whitelist/regex (for `Belt` and its stripe caps: `isValidRank` in `src/belts.ts`), `supabase-schema.sql` CHECK — identically |
+| any whitelisted value set (`RoundMin`, `CardioRating`, `Placement`, `Belt`, `time` format, …) | all three declarations: `src/types.ts` union, `src/syncRows.ts` sanitizer whitelist/regex (for `Belt` and its stripe caps: `isValidRank` in `src/belts.ts`), `supabase-schema.sql` CHECK — identically |
 | `Session`/`Competition`/`Promotion` shape | `src/store.ts` `load` defaults, `src/sync.ts` row types + `toRow`/`fromRow` (or the comp/promo twins), SQL addendum, `src/sync.test.ts` round-trip |
 | a tag's canonical spelling or aliases (`TAG_DEFS` in `src/curriculum.ts`) | nothing in `src/sync.ts` — the sanitizers call `canonicalTags`/`canonicalTag` and follow; the folding cases in `src/sync.test.ts` if they use that tag; keep the fold idempotent and alias-only (the rename section above) |
 | edit/delete | keep content and visibility edits independent and test simultaneous updates |

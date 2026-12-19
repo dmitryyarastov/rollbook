@@ -13,6 +13,14 @@ npx vitest src/stats.test.ts     # one suite in watch mode
 
 **Rule (see [operations.md](operations.md)): `npm test` AND `npm run build` must both be green before any commit.** The build runs `tsc --noEmit` first, so type errors are caught even where no test covers them; a green test run alone is not enough.
 
+## Browser regression tests
+
+Run `npm run test:browser` with Node 22 and Google Chrome installed. The pretest script builds a fresh production bundle. Use the normal build environment so that the reconnect test exercises the sync queue. The test process serves files directly from dist through Playwright interception at a fictional origin. It starts no server.
+
+Each case uses a fresh temporary browser context, synthetic data, a fixed local clock and blocked service workers. Requests are fulfilled in memory or aborted. The reconnect case simulates PostgREST reads and records the session insert in memory. Never enable request passthrough or use real backups in fixtures.
+
+The suite checks offline drafts and corrections, duplicate cancellation, reversible deletion, competition results, legacy history and goals, reconnect after restart, quota retry and recovery from malformed storage. Run it after changes to forms, storage, sync or navigation.
+
 ## Shared conventions
 
 **Factory functions with a module-level `seq` counter.** `sync.test.ts`, `stats.test.ts`, `xp.test.ts`, and `tree.test.ts` each define their own `mk` (Session) and `mkComp` (Competition) factories that increment a file-scoped `let seq = 0` per call. The counter serves two purposes: unique ids (`s${seq}`, `c${seq}`, `t${seq}`) so merge tests never accidentally collide, and — in `stats.test.ts`, where `createdAt: seq` — monotonically increasing creation times that the `historyFeed` tie-break tests depend on (a `mkComp` called after a `mk` has strictly larger `createdAt`; the "comp before session on createdAt tie" test then overrides `createdAt` explicitly). Signatures differ: sync's `mk(over: Partial<Session>)` fixes the date and takes overrides; stats', xp's and tree's `mk(date, extra)` take the date positionally because nearly every test there varies it. Every factory emits a *complete* current-schema object (including `updatedAt` and `time: null`) — when a field is added to `Session`/`Competition` in `src/types.ts`, all four files' factories must gain a default for it or dozens of tests fail on the round-trip/equality assertions. Rank events have two factories of their own, each on its file's `seq` counter: `sync.test.ts — mkPromo(over)` (fixed date, `white`/4, a ms-precise timestamp for the round-trip) and `belts.test.ts — mkP(date, belt, stripes, extra)`, which sets `createdAt: seq` — so a later-built event is strictly newer, which the same-day-correction test depends on.
@@ -87,4 +95,4 @@ Runs `src/demo.ts — demoData(TODAY)` **through the real stats functions** to p
 
 ## Gaps (known, accepted)
 
-No component/DOM tests (node environment, jsdom not installed), no service-worker tests (`public/sw.js` + `scripts/sw-precache.mjs` are verified by `npm run build` and manual deploys — see [build-pwa.md](build-pwa.md)), no tests against a real Supabase instance (the PostgREST contract is pinned only via the stubbed URL/header/body assertions — see [sync.md](sync.md)).
+Browser journeys exercise the DOM. There are no service-worker tests (`public/sw.js` + `scripts/sw-precache.mjs` are verified by `npm run build` and manual deploys — see [build-pwa.md](build-pwa.md)), no tests against a real Supabase instance (the PostgREST contract is pinned only via the stubbed URL/header/body assertions — see [sync.md](sync.md)).
