@@ -1,4 +1,5 @@
 import { SYNC_USER_ID } from './config'
+import { readPlan } from './planning'
 import { readGoals } from './goals'
 import { emptyData } from './historyCodec'
 import { MAX_MATCHES, MAX_POINTS, MAX_ROUNDS } from './limits'
@@ -289,7 +290,8 @@ export function fromStateRow(r: unknown): RemoteState | null {
   const focus = (typeof s.focus === 'object' && s.focus !== null ? s.focus : {}) as Record<string, unknown>
   const settings = (typeof s.settings === 'object' && s.settings !== null ? s.settings : {}) as Record<string, unknown>
   const goals = settings.trainingGoals === undefined ? undefined : readGoals(settings.trainingGoals)
-  if (goals === null) return null
+  const planner = settings.planner === undefined ? undefined : readPlan(settings.planner)
+  if (goals === null || planner === null) return null
   return {
     focus: {
       title: typeof focus.title === 'string' ? focus.title : base.focus.title,
@@ -309,6 +311,7 @@ export function fromStateRow(r: unknown): RemoteState | null {
       showMilestones:
         typeof settings.showMilestones === 'boolean' ? settings.showMilestones : base.settings.showMilestones,
       ...(goals && { trainingGoals: goals }),
+      ...(planner && { planner }),
     },
     updatedAt,
     version: o.updated_at as string,

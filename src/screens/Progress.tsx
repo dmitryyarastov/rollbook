@@ -4,6 +4,7 @@ import type { Rank } from '../belts'
 import { CompetitionReport } from '../components/CompetitionReport'
 import { Goals, type UpdateGoals } from '../components/Goals'
 import { Training } from '../components/Training'
+import { Planner, type PlanActions } from '../components/Planner'
 import { TrainingCalendar } from '../components/TrainingCalendar'
 import { BeltCard } from '../components/BeltCard'
 import { BarLegend, SplitBar } from '../components/SplitBar'
@@ -21,17 +22,19 @@ import {
 import type { AppData, Session } from '../types'
 import { characteristics, characterLevel, sessionsToNext, totalXp, yearXp } from '../xp'
 
-interface ProgressProps {
+interface ProgressProps extends PlanActions {
+  initialPlanDay?: string
   data: AppData
   todayIso: string
   onGoals: UpdateGoals
   onAddPromotion: (rank: Rank, dateIso: string) => void
 }
 
-const views = ['Overview', 'Training', 'Calendar', 'Competition', 'Goals'] as const
+const views = ['Overview', 'Training', 'Calendar', 'Competition', 'Goals', 'Planner'] as const
 
 export function Progress(props: ProgressProps) {
-  const [view, setView] = useState<typeof views[number]>('Overview')
+  const [view, setView] = useState<typeof views[number]>(props.initialPlanDay ? 'Planner' : 'Overview')
+  const [day, choose] = useState(props.initialPlanDay ?? props.todayIso)
   return (
     <div className="screen">
       <h1 className="screen-title">Progress</h1>
@@ -44,7 +47,10 @@ export function Progress(props: ProgressProps) {
       {view === 'Training' && <Training sessions={props.data.sessions} today={props.todayIso} />}
       {view === 'Competition' && <CompetitionReport rows={props.data.competitions} today={props.todayIso} />}
       {view === 'Goals' && <Goals data={props.data} today={props.todayIso} onGoals={props.onGoals} />}
-      {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso} />}
+      {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso}
+        onPlanner={date => { choose(date); setView('Planner') }} />}
+      {view === 'Planner' && <Planner data={props.data} today={props.todayIso} day={day} choose={choose}
+        onPlan={props.onPlan} onLogPlan={props.onLogPlan} />}
     </div>
   )
 }

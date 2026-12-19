@@ -5,6 +5,7 @@ import { CompRow } from '../components/CompRow'
 import { FocusCard } from '../components/FocusCard'
 import { SessionRow } from '../components/SessionRow'
 import { BarLegend, SplitBar } from '../components/SplitBar'
+import { plannedSessions } from '../planning'
 import { fmtToday } from '../dates'
 import { focusProgress, formatHours, historyFeed, streak, weekSummary } from '../stats'
 import { characterLevel, totalXp } from '../xp'
@@ -34,12 +35,13 @@ interface HomeProps {
   todayIso: string
   progress: Progress
   retrySync: () => void
+  onPlanner: (date: string) => void
   onSeeAll: () => void
   onOpenSession: (id: string) => void
   onChangeFocus: (focus: FocusGoal) => void
 }
 
-export function Home({ data, todayIso, progress, retrySync, onSeeAll, onOpenSession, onChangeFocus, backups }: HomeProps) {
+export function Home({ data, todayIso, progress, retrySync, onPlanner, onSeeAll, onOpenSession, onChangeFocus, backups }: HomeProps) {
   const goal = data.settings.weeklyGoal
   const { week, st, recent, lvl, rank } = useMemo(
     () => ({
@@ -51,6 +53,7 @@ export function Home({ data, todayIso, progress, retrySync, onSeeAll, onOpenSess
     }),
     [data.sessions, data.competitions, data.promotions, goal, todayIso],
   )
+  const next = plannedSessions(data, todayIso).find(p => !p.logged && p.slot.date >= todayIso)?.slot
   const maxBar = Math.max(...week.bars.map((b) => b.rounds), 1)
 
   return (
@@ -112,6 +115,10 @@ export function Home({ data, todayIso, progress, retrySync, onSeeAll, onOpenSess
           ))}
         </div>
         <BarLegend />
+        <button className="analysis-line plan-next" onClick={() => onPlanner(next?.date ?? todayIso)}>
+          <span>{next ? fmtToday(next.date) + ' · ' + next.time + ' · ' + next.title + (next.gi ? ' · Gi' : ' · No-Gi') : 'Plan your week'}</span>
+          <span>Planner →</span>
+        </button>
       </section>
 
       <div className="stat-row">
