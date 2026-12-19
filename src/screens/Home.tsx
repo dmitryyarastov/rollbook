@@ -20,6 +20,7 @@ const SYNC_LABELS: Record<SyncStatus, string | null> = {
 }
 
 interface HomeProps {
+  backups: React.ReactNode
   data: AppData
   todayIso: string
   syncStatus: SyncStatus
@@ -28,7 +29,7 @@ interface HomeProps {
   onChangeFocus: (focus: FocusGoal) => void
 }
 
-export function Home({ data, todayIso, syncStatus, onSeeAll, onOpenSession, onChangeFocus }: HomeProps) {
+export function Home({ data, todayIso, syncStatus, onSeeAll, onOpenSession, onChangeFocus, backups }: HomeProps) {
   const goal = data.settings.weeklyGoal
   const { week, st, recent, lvl, rank } = useMemo(
     () => ({
@@ -149,6 +150,7 @@ export function Home({ data, todayIso, syncStatus, onSeeAll, onOpenSession, onCh
       ) : (
         <div className="empty">No sessions yet — hit the + tab after class.</div>
       )}
+      {backups}
     </div>
   )
 }

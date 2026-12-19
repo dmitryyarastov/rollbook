@@ -5,7 +5,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-const dist = new URL('../dist/', import.meta.url).pathname
+import { fileURLToPath } from 'node:url'
+
+const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

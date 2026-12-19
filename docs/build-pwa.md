@@ -35,7 +35,7 @@ Registered only when `import.meta.env.PROD`, on `window` `load`, at `${import.me
 `public/sw.js` is copied verbatim into `dist/` by Vite (public dir), then rewritten by `scripts/sw-precache.mjs`.
 
 - **Install**: `cache.addAll(PRECACHE)` into the cache named `CACHE`, then `skipWaiting()`. The precache list is the entire app shell, so the app is offline-ready after the very first visit.
-- **Activate**: delete every cache whose name is not the current `CACHE`, then `clients.claim()`. Cache naming *is* the versioning scheme — one cache per deploy, previous deploy's cache purged on activate.
+- **Activate**: delete only older `rollbook-` caches and limit lookups to the current `CACHE`, then `clients.claim()`. Cache naming *is* the versioning scheme — one cache per deploy, previous deploy's cache purged on activate.
 - **Fetch**: only same-origin GETs are handled. `request.mode === 'navigate'` → `networkFirst` (try network, cache the response, fall back to the cached request, then to the cached `'./'` shell). Everything else → `cacheFirst` (assets are content-hashed, hence immutable — refetching them is pure waste). `fetchAndCache` only writes `res.ok` responses into the cache.
 - **`ignoreVary: true` on every cache lookup** (`fromCache`): Vite's server (and some hosts) send `Vary: Origin` on assets. Module-script requests carry an `Origin` header that install-time `addAll` entries lack, so a spec-compliant Vary match would *miss* the precached entry and the app would break offline. URL identity is sufficient here; do not remove this flag.
 

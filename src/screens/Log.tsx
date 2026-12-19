@@ -240,7 +240,7 @@ export function Log({
       <button className="save-btn" onClick={onSave}>
         Save session
       </button>
-      {saved && <div className="saved-msg">Session saved — nice work.</div>}
+      {saved && <div className="saved-msg" role="status">Session saved on this device.</div>}
         </>
       )}
     </div>
@@ -387,7 +387,7 @@ function CompFields({ compForm, onPatchComp, onSaveComp, saved, tagList }: CompF
       <button className="save-btn" onClick={onSaveComp}>
         Save competition
       </button>
-      {saved && <div className="saved-msg">Competition saved — nice work.</div>}
+      {saved && <div className="saved-msg" role="status">Competition saved on this device.</div>}
     </>
   )
 }
