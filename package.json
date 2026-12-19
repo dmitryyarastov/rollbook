@@ -9,6 +9,8 @@
     "build": "tsc --noEmit && vite build && node scripts/sw-precache.mjs",
     "preview": "vite preview",
     "test": "vitest run",
+    "pretest:browser": "npm run build",
+    "test:browser": "node --test browser/regression.mjs",
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
@@ -21,6 +23,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^6.0.5",
+    "playwright-core": "1.55.0",
     "sharp": "^0.35.3",
     "typescript": "~5.6.2",
     "vite": "^8.2.0",

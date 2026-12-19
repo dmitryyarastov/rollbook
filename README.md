@@ -29,6 +29,7 @@ with [CLAUDE.md](CLAUDE.md) as the entry point and invariants digest.
 npm install
 npm run dev        # http://localhost:5173
 npm test           # vitest — dates/stats/xp/tree/belts/specific/curriculum/store/sync/demo suites
+npm run test:browser  # fresh production build and isolated regression tests in installed Google Chrome
 npm run build      # typecheck + production build + SW precache injection
 npm run preview    # serve the production build
 npm run icons      # regenerate public/icons PNGs from the SVG mark (sharp)
@@ -316,8 +317,11 @@ src/
   specific.ts    the six 2+2 swap-round formats, one list (specific.test.ts)
   curriculum.ts  tag vocabulary: canonical names + aliases, the two-level hierarchy, ordering
   tree.ts        the derived skill tree (branches › sub-groups › tags) (tree.test.ts)
-  store.ts       localStorage persistence (rollbook:v1) + defaults
-  sync.ts        Row mapping, history merge and paginated reads
+  store.ts       localStorage persistence (rollbook:v1)
+  historyCodec.ts  Defaults and legacy history normalization
+  sync.ts        Paginated reads and public sync exports
+  syncRows.ts    PostgREST row mapping
+  reconcile.ts   History merge rules
   preferences.ts Independent focus, tag and settings clocks
   outbox.ts      Durable work list, upload plan and conditional writes
   syncRunner.ts  Serialized cycles, acknowledgements and retries (useSync.ts binds React)
