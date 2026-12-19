@@ -631,7 +631,17 @@
 .history-search .chips--filters { margin-bottom: 0; }
 .history-search .report { margin-bottom: 6px; }
 .history-search .save-btn { margin-top: 6px; }
-.search-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
+.training-views { margin-top: 16px; }
+.training-views .chip { flex: 1; min-height: 44px; text-align: center; }
+.report-export label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.report-export input { width: 18px; height: 18px; accent-color: var(--color-accent); }
+.report-export button:disabled { opacity: 0.5; }
+.report-results .report-table { table-layout: fixed; font-size: 13px; }
+.report-results .report-table th:first-child { width: 36%; }
+.report-results .report-table tbody tr:last-child { color: var(--color-text); }
+.report-results .report-table td { padding: 9px 1px; }
+.report-dates input { min-width: 0; }
+.report-dates, .search-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
 .history-search .history-totals { padding: 0 14px; }
 .history-totals summary { color: var(--color-accent-300); cursor: pointer; padding: 13px 0; }
 .history-search .history-totals[open] { padding-bottom: 14px; }

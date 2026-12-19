@@ -17,6 +17,14 @@ Derived numbers on screen come from `src/stats.ts` and `src/training.ts` — plu
 
 Free and positional filters each require at least one corresponding round. A mixed session can match either. Technique only means zero total rounds. Every matching session contributes all its rounds, including positional rounds. Duration and load use recorded measurements only and show coverage. A selected match outcome requires at least one such match at an event. Win rate includes all matches, including draws, at matching events. Deleted rows are omitted from all summaries.
 
+## Date comparison reports
+
+`buildReport` in `src/reports.ts` takes two inclusive local date ranges and a shared format filter. Both ranges must end by today. Deleted sessions, scheduled classes and competitions are excluded. A day shared by the two ranges contributes independently to each. The default comparison ends one day before the selected range and has the same number of calendar days, including rest days.
+
+Training days count distinct session dates. Sessions per seven days equals seven times the session count divided by calendar days. Other totals reuse `trainingSummary`. Change is selected minus comparison. Missing measurements suppress changes for the affected metrics. Counts of recorded duration, intensity and load accompany the CSV summary. Averages without observations are blank. Class and sparring time use minutes.
+
+Session CSV rows cover only the selected period. Files use UTF-8 with a byte order mark, CRLF records, quoted text, doubled quotes and up to four decimal places for numeric fields. Text that could be interpreted as a formula is prefixed with an apostrophe. Notes require an explicit selection.
+
 ## Training analytics and calendar
 
 `src/training.ts` reads local dates. It excludes deleted entries and dates

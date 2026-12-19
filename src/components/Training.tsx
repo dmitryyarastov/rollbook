@@ -3,6 +3,7 @@ import { addDays, fmtShort, mondayOf } from '../dates'
 import { comparison, complete, timeLabel, trainingSummary, trainingWeeks } from '../training'
 import type { Metric, Summary } from '../training'
 import type { Session } from '../types'
+import { TrainingReports } from './TrainingReports'
 import { Chip } from './Chip'
 
 const metrics = { load: 'Load', minutes: 'Time', rounds: 'Rounds' }
@@ -54,7 +55,20 @@ export function Breakdown({ t }: { t: Summary }) {
   </>
 }
 
-export function Training({ sessions, today }: { sessions: Session[]; today: string }) {
+interface TrainingProps { sessions: Session[]; today: string }
+
+export function Training(props: TrainingProps) {
+  const [reports, show] = useState(false)
+  return <>
+    <div className="chips training-views" role="group" aria-label="Training view">
+      <Chip on={!reports} onClick={() => show(false)}>Trends</Chip>
+      <Chip on={reports} onClick={() => show(true)}>Reports</Chip>
+    </div>
+    {reports ? <TrainingReports {...props} /> : <Trends {...props} />}
+  </>
+}
+
+function Trends({ sessions, today }: TrainingProps) {
   const weeks = useMemo(() => trainingWeeks(sessions, today), [sessions, today])
   const [chosen, choose] = useState<string>()
   const [metric, setMetric] = useState<Metric>('load')

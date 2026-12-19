@@ -424,3 +424,43 @@ test('history search combines filters, updates summaries and never writes a snap
   assert.equal(await page.locator('.srow').count(), 2)
   assert.equal(await raw(key), original)
 })
+
+test('training reports compare dates and download filtered CSV files without changing history', async t => {
+  const session = { id: 's', date: '2026-06-23', createdAt: 123456, title: 'Evening class',
+    gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: ['Kimura'], notes: 'Private drills', durationMin: 60, intensity: 4 }
+  const original = JSON.stringify({ sessions: [session, { ...session, id: 'a', gi: false, title: 'Open mat' },
+    { ...session, id: 'b', date: '2026-05-10', title: 'Earlier class' }] })
+  const { page, click, raw } = await open(t, { [key]: original })
+  await page.setViewportSize({ width: 320, height: 760 })
+  await click('Progress')
+  await click('Training')
+  await click('Reports')
+  const counts = page.locator('.report-table tbody tr').first()
+  assert.deepEqual(await counts.locator('td').allInnerTexts(), ['2', '1', '+1'])
+  await click('Gi')
+  assert.deepEqual(await counts.locator('td').allInnerTexts(), ['1', '1', '0'])
+  await page.getByRole('combobox', { name: 'Compare with' }).selectOption('custom')
+  await page.getByLabel('Comparison from').fill('2026-06-01')
+  await page.getByRole('alert').waitFor()
+  assert.equal(await page.locator('.report-export').count(), 0)
+  await page.getByLabel('Comparison through').fill('2026-06-05')
+  assert.deepEqual(await counts.locator('td').allInnerTexts(), ['1', '0', '+1'])
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  async function download(name) {
+    const pending = page.waitForEvent('download')
+    await click(name)
+    const file = await pending
+    assert.match(file.suggestedFilename(), /Gi-2026-05-26-to-2026-06-24\.csv$/)
+    const chunks = []
+    for await (const chunk of await file.createReadStream()) chunks.push(chunk)
+    return Buffer.concat(chunks).toString('utf8')
+  }
+  const summary = await download('Export comparison CSV')
+  assert.match(summary, /"Training load",240,0,240/)
+  const detail = await download('Export sessions CSV')
+  assert.match(detail, /Evening class/)
+  assert.doesNotMatch(detail, /Private drills|Earlier class|Open mat/)
+  await page.getByLabel('Include session notes').check()
+  assert.match(await download('Export sessions CSV'), /Private drills/)
+  assert.equal(await raw(key), original)
+})
