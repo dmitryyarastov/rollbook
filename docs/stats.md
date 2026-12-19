@@ -54,6 +54,12 @@ The planner in `src/planning.ts` derives completion from visible sessions throug
 
 The weekly target counts all visible sessions in the selected Monday–Sunday window through today, whether scheduled or spontaneous. A Monday override of zero represents a rest week. The number still to schedule subtracts both completed sessions and unmatched plans dated today or later, floored at zero. Earlier unmatched dates remain available for backdated logging.
 
+## Schedule adherence
+
+A visible, exact local date/time/format match counts once per scheduled occurrence. Unmatched plans before today are missed. Today remains open until the next local date, unless already matched. Adherence divides matched plans by matched plus missed plans and displays a dash for no resolved dates. Extra logs and weekly targets have no effect. The 28- and 84-day windows include today and compare with the immediately preceding equal-length window.
+
+Rescheduling a missed slot creates a new slot with an optional `makeupFor` original ID inside the existing planner settings. An original has at most one direct make-up, on a strictly later date. A missed make-up can have its own replacement. Each date counts independently. Removing the original detaches its make-up. Backdating, correcting or deleting a log recalculates the match without altering a plan.
+
 ## Recurring goals
 
 Goal progress uses visible sessions through today, filtered by format. The current Monday week, calendar month or year includes earlier logs in the same period. The comparison covers the entire previous period under the same rule. Minutes exclude and flag unknown durations. Rounds combine free and positional sparring. A technique counts once per tagged session. Progress bars stop at 100% while totals can exceed the target. No progress counters are stored.

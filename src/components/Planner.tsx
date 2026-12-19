@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { addDays, fmtShort, fmtToday, mondayOf } from '../dates'
-import { emptyPlan, readPlan, repeatLimit, schedule, weekPlan } from '../planning'
+import { MoveSession, PlanReview } from './PlanReview'
+import { emptyPlan, readPlan, removeSlot, repeatLimit, schedule, weekPlan, type PlanEntry } from '../planning'
 import { uid } from '../store'
 import type { AppData, PlannedSession, TrainingPlan } from '../types'
 
@@ -20,6 +21,7 @@ interface Props extends PlanActions {
 export function Planner({ data, today, day, choose, onPlan, onLogPlan }: Props) {
   const plan = data.settings.planner ?? emptyPlan
   const week = weekPlan(data, day, today)
+  const [moving, review] = useState<PlanEntry>()
   const [draft, edit] = useState<PlannedSession>()
   const [original, remember] = useState<PlannedSession>()
   const [weeks, repeat] = useState(1)
@@ -35,13 +37,24 @@ export function Planner({ data, today, day, choose, onPlan, onLogPlan }: Props) 
     warn('')
   }
 
+  if (moving) return <MoveSession entry={moving} data={data} today={today}
+    cancel={() => review(undefined)} save={(next, date) => {
+      onPlan(next)
+      choose(date)
+      setTarget(undefined)
+      review(undefined)
+    }} />
+
   if (draft) {
     const changed = original && JSON.stringify(original) !== JSON.stringify(plan.slots.find(s => s.id === original.id))
     return <form className="card analytics report planner" onSubmit={e => {
       e.preventDefault()
       if (changed) return
+      if (original && original.date < today && draft.date !== original.date && draft.date >= today) {
+        return warn('Use Reschedule to make up a past session and keep its original date.')
+      }
       const next = schedule(plan, draft, weeks, uid)
-      if (!next) return warn('Check the class name and dates. Each start time must be available, including repeats.')
+      if (!next) return warn('Check the class name and dates. Use a free start time for every date and keep make-ups after the original date.')
       onPlan(next)
       choose(draft.date)
       edit(undefined)
@@ -84,7 +97,7 @@ export function Planner({ data, today, day, choose, onPlan, onLogPlan }: Props) 
         <button type="button" className="log-link" onClick={() => edit(undefined)}>Cancel</button>
         {draft.id && <button type="button" className="log-link" disabled={!!changed} onClick={() => {
           if (!confirm('Remove this scheduled session? Training logs and other dates will stay intact.')) return
-          onPlan({ ...plan, slots: plan.slots.filter(s => s.id !== draft.id) })
+          onPlan(removeSlot(plan, draft.id))
           edit(undefined)
         }}>Remove plan</button>}
       </div>
@@ -139,18 +152,25 @@ export function Planner({ data, today, day, choose, onPlan, onLogPlan }: Props) 
         {week.override === undefined ? 'Using your weekly streak target.' : 'Custom target for this week.'}</p>
       <button className="save-btn" onClick={() => begin()}>Plan session</button>
     </section>
+    <PlanReview key={week.monday} data={data} today={today} week={week.slots} move={move} review={review} />
     <div className="section-label label-row">{current ? 'This week' : 'Schedule'}</div>
     {!week.slots.length && <p className="analysis-caption">No sessions scheduled. Choose a date and repeat weekly if you like.</p>}
-    {week.slots.map(({ slot, logged }) => <section className="card analytics report planner" key={slot.id}>
+    {week.slots.map(entry => {
+      const { slot, logged, missed, original: source, makeup } = entry
+      return <section className="card analytics report planner" key={slot.id}>
       <div className="analysis-line"><strong>{fmtToday(slot.date)} · {slot.time}</strong>
-        <span className="kicker">{logged ? 'Logged' : slot.date < today ? 'Unlogged' : 'Planned'}</span>
+        <span className="kicker">{logged ? 'Logged' : missed ? 'Missed' : 'Planned'}</span>
       </div>
       <div className="report-row">{slot.title} · {slot.gi ? 'Gi' : 'No-Gi'} · {slot.durationMin} min</div>
       <div className="analysis-line">
+        {source && <button className="log-link" onClick={() => move(source.date)}>Make-up for {fmtToday(source.date)}</button>}
+        {makeup && <button className="log-link" onClick={() => move(makeup.date)}>View make-up · {fmtToday(makeup.date)}</button>}
         <button className="log-link" onClick={() => begin(slot)}>Edit plan</button>
+        {!logged && !makeup && <button className="log-link" onClick={() => review(entry)}>Reschedule</button>}
         {!logged && slot.date <= today && <button className="log-link" onClick={() => onLogPlan(slot)}>Log session</button>}
       </div>
-    </section>)}
+      </section>
+    })}
     {!!week.slots.length && <p className="analysis-caption">A log with the same date, start time and format marks a plan as logged. Every completed session counts toward your target.</p>}
   </>
 }
