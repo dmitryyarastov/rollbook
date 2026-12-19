@@ -50,6 +50,26 @@ Serve `dist/` from any static host (HTTPS), open it on the phone, and use
 visit, so it opens and works fully offline afterwards. Icons/manifest cover
 Android (incl. maskable) and iOS (`apple-touch-icon`).
 
+## Backup and recovery
+
+On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**
+to keep a private copy outside the browser. It contains your complete log,
+including competition notes. Clearing site data removes local recovery copies.
+
+To restore, select your own JSON file or **Review previous save**, inspect
+the counts and confirm. Rollbook adds missing records by ID. Existing records
+win, and preferences restore only on a fresh device. Restored records can sync.
+The previous save is a single rolling copy, so export before experimenting.
+
+If a save fails, export before closing the app. Check storage space and other
+open tabs. Retry after freeing space. If another tab changed history, reload
+after exporting and import the exported file to recover missing entries.
+
+If startup stops at recovery, download the original first. Retry if browser
+storage was unavailable. Otherwise restore from a known good backup. Rollbook
+archives the unreadable original before replacing it and pauses sync until
+recovery succeeds. An existing different archive blocks a second replacement.
+
 ## Remote sync (Supabase, optional)
 
 With `src/config.ts` filled in (project URL + publishable key — public-by-design,

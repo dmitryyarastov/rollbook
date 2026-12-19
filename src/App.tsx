@@ -9,7 +9,9 @@ import { Sessions } from './screens/Sessions'
 import { Techniques } from './screens/Techniques'
 import { canonicalTag, canonicalTags, orderTagsByCurriculum } from './curriculum'
 import { withSessionTags } from './stats'
-import { emptyData, uid, useAppData } from './store'
+import { emptyData, persist, readHistory, uid, useAppData } from './store'
+import type { Snapshot } from './store'
+import { Backups, EmergencyExport, restore } from './components/Backups'
 import { specBreakdownSum } from './specific'
 import { useSync } from './useSync'
 import { isPromotionDate, isValidRank } from './belts'
@@ -49,7 +51,30 @@ const EMPTY_FORM: LogForm = {
 const EMPTY_COMP_FORM: CompForm = { name: '', gi: true, cardio: 0, placement: 'none', workedWell: '', didntWork: '', matches: [], tags: [] }
 
 export default function App() {
-  const [data, update] = useAppData()
+  const [initial] = useState(readHistory)
+  const [error, setError] = useState(false)
+  if (!initial.data) {
+    return <main className="screen">
+      <h1 className="screen-title">Recover training history</h1>
+      <p role="alert">Local history could not be loaded. Writes and sync are paused.
+        Check storage access or restore a backup.</p>
+      <button className="save-btn" onClick={() => location.reload()}>Retry loading</button>
+      <Backups damaged={initial.raw} onRestore={backup => {
+        try {
+          persist(backup, initial.raw, true)
+          location.reload()
+        } catch {
+          setError(true)
+        }
+      }} />
+      {error && <p role="alert">Restore failed. Check available storage and download the original before retrying.</p>}
+    </main>
+  }
+  return <Tracker initial={{ data: initial.data, raw: initial.raw }} />
+}
+
+function Tracker({ initial }: { initial: Snapshot }) {
+  const { data, update, failed, retry } = useAppData(initial)
   const { status: syncStatus, requestPush } = useSync(data, update)
   const todayIso = useTodayIso()
   const [tab, setTab] = useState<Tab>('dash')
@@ -218,13 +243,21 @@ export default function App() {
 
   return (
     <div className="app">
+      {failed && <div className="storage-warning" role="alert">
+        Changes not saved on this device. Export before closing. Check storage space and other open tabs.
+        <button onClick={retry}>Retry</button><EmergencyExport data={data} />
+      </div>}
       {/* Keyed by tab so scroll position resets on switch (per the handoff). */}
       <main className="screens" key={tab}>
         {tab === 'dash' && (
           <Home
             data={data}
             todayIso={todayIso}
-            syncStatus={syncStatus}
+            syncStatus={failed ? 'disabled' : syncStatus}
+            backups={<Backups data={data} onRestore={backup => {
+              update(current => restore(current, backup))
+              requestPush()
+            }} />}
             onSeeAll={() => pickTab('history')}
             onOpenSession={openSession}
             onChangeFocus={setFocus}
@@ -251,7 +284,7 @@ export default function App() {
             tagList={logTagList}
             onAddTag={addTag}
             onSave={saveSession}
-            saved={saved}
+            saved={saved && !failed}
           />
         )}
         {tab === 'tech' && <Techniques data={data} todayIso={todayIso} onChangeFocus={setFocus} />}

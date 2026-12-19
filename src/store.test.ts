@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { emptyData, load } from './store'
+import { emptyData, normalize, readHistory } from './store'
+
+function load() {
+  return normalize(JSON.parse(localStorage.getItem('rollbook:v1')!))
+}
 
 /** Minimal localStorage stub — vitest runs in a node environment. */
 function stubStorage(raw: string | null) {
@@ -186,10 +190,10 @@ describe('load', () => {
     expect(load().promotions).toEqual([good])
   })
 
-  it('returns fresh empty data when storage is empty or unparseable', () => {
+  it('distinguishes empty storage from unreadable history at startup', () => {
     stubStorage(null)
-    expect(load()).toEqual(emptyData())
+    expect(readHistory().data).toEqual(emptyData())
     stubStorage('{not json')
-    expect(load()).toEqual(emptyData())
+    expect(readHistory().data).toBeNull()
   })
 })

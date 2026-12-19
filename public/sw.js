@@ -5,7 +5,7 @@
  * HTML names new hashed assets, so it is picked up on the next load), while
  * everything else is cache-first (the assets are content-hashed, hence
  * immutable — refetching them is pure waste; activate purges old caches).
- * Data lives in localStorage and never touches the network.
+ * Sync requests are cross-origin and bypass this cache.
  */
 const CACHE = 'rollbook-dev' /* __CACHE_NAME__ */
 const PRECACHE = ['./', './manifest.webmanifest'] /* __PRECACHE__ */
@@ -23,7 +23,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys
+        .filter((k) => k.startsWith('rollbook-') && k !== CACHE)
+        .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })
@@ -31,7 +33,7 @@ self.addEventListener('activate', (event) => {
 // ignoreVary: vite serves assets with `Vary: Origin`, which would reject
 // module-script requests (they carry an Origin header the install-time cache
 // entries lack). URL identity is enough here.
-const fromCache = (request) => caches.match(request, { ignoreVary: true })
+const fromCache = (request) => caches.match(request, { cacheName: CACHE, ignoreVary: true })
 
 async function fetchAndCache(request) {
   const res = await fetch(request)
