@@ -104,7 +104,19 @@ export interface FocusGoal {
   tag: string
 }
 
+export type GoalMetric = 'sessions' | 'rounds' | 'minutes' | 'technique'
+export type GoalPeriod = 'week' | 'month' | 'year'
+export interface TrainingGoal {
+  id: string
+  metric: GoalMetric
+  period: GoalPeriod
+  target: number
+  gi: GiFilter
+  tag: string
+}
+
 export interface Settings {
+  trainingGoals?: TrainingGoal[]
   weeklyGoal: number
   showMilestones: boolean
 }

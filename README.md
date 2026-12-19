@@ -96,6 +96,14 @@ no entry was logged. Competitions do not change training totals.
 Everything is computed on this device. Phase 4 adds no columns, migrations,
 background requests or stored settings. See [calculation rules](docs/stats.md).
 
+## Technique development, competition and goals
+
+- **Techniques → Development** compares the last two 30-day windows. Search by technique, filter by curriculum group or select Revisit for techniques absent from the latest window. Events shows tournament tags alongside practice frequency.
+- **Progress → Competition** shows all years or one year. Expand a tournament to inspect matches and notes.
+- **Progress → Goals** adds recurring weekly, monthly or yearly targets for sessions, rounds, training minutes or sessions tagged with a particular technique. Choose Gi, No-Gi or both. Editing or removing a target leaves the log, focus and streak rules intact.
+
+Goals travel with settings in JSON backups and optional sync. No database migration is needed. Use the updated app on all devices before editing goals. Concurrent settings changes use the latest settings version as a whole.
+
 ## Backup and recovery
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**

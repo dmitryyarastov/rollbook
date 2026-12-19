@@ -42,6 +42,16 @@ calendar accepts competitions, for display and event counts.
 
 Tests are in `src/training.test.ts`.
 
+## Technique development and competition
+
+Development counts one appearance per canonical tag per session and one per curriculum group per session, even when several tags share that group. Recent includes today and 29 preceding local dates. Revisit requires prior practice and no recent practice. The preceding window covers days 30–59 ago. Event counts are separate and cannot identify which technique decided a match.
+
+Competition results use visible events through today. Wins divide by all recorded matches including draws. Submission wins require a nonblank submission on a win and divide by wins. Points and signed differential average over matches. Missing denominators display a dash. Medals count placements per event and cardio omits unrated events. Repeated words count distinct event notes separately for each prompt, ignoring common words and showing up to six terms repeated across events.
+
+## Recurring goals
+
+Goal progress uses visible sessions through today, filtered by format. The current Monday week, calendar month or year includes earlier logs in the same period. The comparison covers the entire previous period under the same rule. Minutes exclude and flag unknown durations. Rounds combine free and positional sparring. A technique counts once per tagged session. Progress bars stop at 100% while totals can exceed the target. No progress counters are stored.
+
 ## Function reference
 
 ### `sessionRounds(s)`, `sessionMinutes(s)`, `sessionHours(s)`

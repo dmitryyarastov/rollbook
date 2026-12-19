@@ -72,7 +72,7 @@ One rank event: "the rank became `belt`/`stripes` on `date`". Append-only per id
 | `promotions` | `Promotion[]` | Belt rank events, append order locally (merge appends remote-only rows the same way). Order is not meaningful: every reader goes through src/belts.ts — `rankTimeline` / `currentRank`. Absent from pre-belts blobs; `normalize()` runs after validation rejects entries without a valid id, `yyyy-mm-dd` date, numeric timestamps, or a valid rank. |
 | `tagList` | `string[]` | User's tag vocabulary, input order, canonical spellings. Display order is computed per-render by src/curriculum.ts — `orderTagsByCurriculum` (see [curriculum.md](curriculum.md)); the stored order is never rewritten. `normalize()` and the pull sanitizer fold each entry to its canonical spelling and collapse duplicates (first position kept) — the one way an entry ever changes, and it does not stamp `stateUpdatedAt`. |
 | `focus` | `FocusGoal` | `{ title, tag }`. `tag` is the tag whose current-week frequency drives the progress bar (weekly since 2026-10 — the "Focus this week" card); empty `tag` = no goal set. Folded to the canonical spelling by `normalize()` and the pull sanitizer, so it keeps matching renamed session tags exactly. |
-| `settings` | `Settings` | `{ weeklyGoal: number, showMilestones: boolean }`. |
+| `settings` | `Settings` | `{ weeklyGoal: number, showMilestones: boolean, trainingGoals?: TrainingGoal[] }`. |
 | `stateUpdatedAt` | `number` | Version of the shared preferences row, zero when untouched. |
 | `clocks` | optional `StateClocks` | Millisecond stamps for focus, tagList and settings. Legacy snapshots inherit the row version. |
 | `pending` | optional `string[]` | Local keys referencing durable payloads. Full reconciliation reconstructs missing work. |
