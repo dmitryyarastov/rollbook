@@ -4,7 +4,7 @@ All persistent state is one `AppData` object (src/types.ts — `AppData`) held i
 
 ## Core invariants (read first)
 
-- **Sessions, competitions, and promotions (belt rank events) are append-only per id.** The app creates rows and never edits or deletes them. This is the *only* reason the blind full-table upsert push in src/sync.ts — `pushAll` is safe. See "The append-only rule" below for exactly what this forbids.
+- Sessions, competitions and promotions remain append-only in the UI. The sync protocol inserts missing rows and conditionally updates older versions.
 - **Calendar dates are local `yyyy-mm-dd` strings.** They are produced by src/dates.ts — `toIso` (local getters) and parsed by `parseIso`. `toISOString()` / any UTC API is banned for calendar dates: an evening session must land on that local day. Weeks are Monday-start (src/dates.ts — `mondayOf`).
 - **Timestamps (`createdAt`/`updatedAt`) are epoch-ms numbers, app-authoritative.** The DB has no `now()` defaults or triggers (supabase-schema.sql) — a DB trigger would corrupt LWW for offline-delayed pushes. `updatedAt` drives last-write-wins merges in src/sync.ts — `mergeById`.
 - **`demo-` prefixed ids never sync in either direction** (src/sync.ts — `isPushable`, also applied to remote rows inside `mergeById`).
@@ -73,7 +73,9 @@ One rank event: "the rank became `belt`/`stripes` on `date`". Append-only per id
 | `tagList` | `string[]` | User's tag vocabulary, input order, canonical spellings. Display order is computed per-render by src/curriculum.ts — `orderTagsByCurriculum` (see [curriculum.md](curriculum.md)); the stored order is never rewritten. `normalize()` and the pull sanitizer fold each entry to its canonical spelling and collapse duplicates (first position kept) — the one way an entry ever changes, and it does not stamp `stateUpdatedAt`. |
 | `focus` | `FocusGoal` | `{ title, tag }`. `tag` is the tag whose current-week frequency drives the progress bar (weekly since 2026-10 — the "Focus this week" card); empty `tag` = no goal set. Folded to the canonical spelling by `normalize()` and the pull sanitizer, so it keeps matching renamed session tags exactly. |
 | `settings` | `Settings` | `{ weeklyGoal: number, showMilestones: boolean }`. |
-| `stateUpdatedAt` | `number` | Single LWW clock for the whole `focus` + `tagList` + `settings` blob (contrast: per-row `updatedAt` for sessions/competitions/promotions). **`0` means "never touched locally"** and gates the `app_state` push in src/sync.ts — `pushAll`, so a fresh install cannot overwrite remote state with defaults. Every mutation of focus/tagList/settings must stamp it (`setFocus` / `addTag` in src/App.tsx do). |
+| `stateUpdatedAt` | `number` | Version of the shared preferences row, zero when untouched. |
+| `clocks` | optional `StateClocks` | Millisecond stamps for focus, tagList and settings. Legacy snapshots inherit the row version. |
+| `pending` | optional `string[]` | Local keys referencing durable payloads. Full reconciliation reconstructs missing work. |
 
 ### Ephemeral (never persisted)
 
@@ -105,22 +107,7 @@ There are no versioned migrations and no version bump planned — `normalize()` 
 
 ## The append-only rule
 
-Sessions, competitions, and promotions are append-only per id **by design**, not by accident. For promotions the rule is also the correction story: a rank that needs changing gets a new event, never an edit (see `Promotion` above). Everything below silently depends on it:
-
-- src/sync.ts — `pushAll` blindly upserts *all* local non-demo rows with `Prefer: resolution=merge-duplicates` and no read-back. Safe only because a row's content never changes after creation — a stale device re-pushing old rows writes identical bytes.
-- Local `updatedAt === createdAt` always holds for app-created rows, so LWW ties resolve harmlessly.
-- `mergeById` keeps local-only rows unconditionally (remote is never authoritative for deletions).
-
-**Forbidden without sync rework** (each requires at minimum a pull-before-every-push so a stale device cannot resurrect or clobber, and a real conflict story):
-
-| Feature | Why it breaks today |
-|---|---|
-| Edit a session/competition | A device that pushed before pulling overwrites the newer edit with its stale copy; LWW only helps if every push is preceded by a pull. |
-| Delete a session/competition | The next push from any device that still has the row re-upserts it; `mergeById` on other devices re-appends it as "remote-only". Deletion needs tombstones, and the anon role has DELETE revoked besides. |
-| Editing matches inside a competition | Same as edit — the comp row is the atomic unit, so any match change is a row edit. |
-| Edit or delete a promotion (rank event) | Same as edit/delete above. Not needed either: a same-day entry already replaces a mistake in the timeline (`rankTimeline`), and the belt card's Undo and editor exist for exactly that. |
-
-If you add any of these, update the model note at the top of src/sync.ts and this section together.
+Corrections to rank are new events. History rows merge by ID. Missing rows in either direction never imply deletion. See [sync.md](sync.md) for conflict rules. Deletion would require durable tombstones and compatible clients on all devices.
 
 ## Demo data (src/demo.ts — `demoData`)
 
@@ -150,7 +137,7 @@ Sessions get ids `demo-0..n` (index after date-sort), `createdAt = updatedAt = `
 | `Placement` union | `PLACEMENTS` in src/sync.ts; `placement in ('none','bronze','silver','gold')` check in supabase-schema.sql; the podium chip row in src/screens/Log.tsx; the `PLACEMENT_LABEL` maps in src/components/CompRow.tsx and src/stats.ts; the `normalize()` backfill whitelist in src/store.ts. |
 | `CompOutcome` union | `OUTCOMES` in src/sync.ts; outcome UI in src/screens/Log.tsx. |
 | The `'HH:MM'` time format | The regex in src/sync.ts — `fromRow` and the SQL `"time" ~ …` check (must accept/reject identically); src/dates.ts — `toHhmm`/`fmtTime`/`resolveWhen`. |
-| `focus`/`tagList`/`settings` shape | src/sync.ts — `fromStateRow` defaults and the `pushAll` app_state payload; `normalize()`'s spread-merge covers local healing automatically. |
+| `focus`/`tagList`/`settings` shape | Update the store, `fromStateRow`, `preferences.ts`, upload mapping and tests together. |
 | `DEFAULT_TAGS` | Curriculum ordering coverage in src/curriculum.ts ([curriculum.md](curriculum.md)); src/demo.ts tag pools (`SHOWCASE`, `FILLER_TAGS`) which assume these names. |
 | `STORAGE_KEY` (`rollbook:v1`) | Don't — existing installs would lose their data. A bump would need an explicit old-key read-and-migrate in `normalize()`. |
 | Append-only assumption (any edit/delete feature, for any of the three entities) | src/sync.ts push model (pull-before-every-push at minimum), the header comment in src/sync.ts, and this document. |

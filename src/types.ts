@@ -104,6 +104,8 @@ export interface Settings {
   showMilestones: boolean
 }
 
+export type StateClocks = Record<'focus' | 'tagList' | 'settings', number>
+
 export interface AppData {
   sessions: Session[]
   competitions: Competition[]
@@ -113,6 +115,10 @@ export interface AppData {
   settings: Settings
   /** Epoch ms of the last local focus/tagList/settings edit; 0 = never touched. */
   stateUpdatedAt: number
+  /** Absent on legacy devices, where the row clock covers all three fields. */
+  clocks?: StateClocks
+  /** Durable local work list. Payloads live in the same snapshot. */
+  pending?: string[]
 }
 
 export type Tab = 'dash' | 'history' | 'log' | 'tech' | 'progress'

@@ -77,16 +77,17 @@ with `--mode nosync` for any click-through.
    rounds: `sessionRounds(s) = rolls + specific` is the one definition every
    round stat goes through (see docs/stats.md).
 3. **Sessions, competitions, and promotions (belt rank events) are
-   append-only per id.** That is the only reason the blind full-table upsert
-   push is safe. An edit or delete feature requires pull-before-every-push
-   first (see docs/sync.md).
+   append-only per id.** Pull before every upload. Keep the conditional
+   writes and reconcile by ID. Deletion would require tombstones and a
+   rollout plan for older clients (see docs/sync.md).
 4. **Remote is untrusted.** Anon can insert/update (no auth yet); every pull
    goes through sanitizing mappers in `src/sync.ts`; remote never deletes
    local rows; ids starting `demo-` never sync in either direction.
 5. **Timestamps are app-authoritative.** No `now()` defaults or triggers in
    the DB — they would corrupt last-write-wins for offline-delayed pushes.
-   Two LWW clocks: per-row `updatedAt` vs the single `stateUpdatedAt` for
-   the focus/tagList/settings blob (`0` = never touched, gates its push).
+   Records use `updatedAt`. Preferences carry independent `clocks` and a
+   shared row version `stateUpdatedAt` for conditional writes. Local pending
+   keys must never enter the remote payload.
 6. **Whitelists are triple-declared** — TS union (`types.ts`), pull
    sanitizer (`sync.ts`), SQL check (`supabase-schema.sql`) — and must stay
    in lockstep: `RoundMin`, `SessionIntensity`, `CardioRating`, the competition

@@ -8,28 +8,38 @@ import { BarLegend, SplitBar } from '../components/SplitBar'
 import { fmtToday } from '../dates'
 import { focusProgress, formatHours, historyFeed, streak, weekSummary } from '../stats'
 import { characterLevel, totalXp } from '../xp'
-import type { SyncStatus } from '../sync'
+import type { Progress } from '../syncRunner'
 import type { AppData, FocusGoal } from '../types'
 
-const SYNC_LABELS: Record<SyncStatus, string | null> = {
-  disabled: null,
-  syncing: 'syncing…',
-  synced: 'synced',
-  offline: 'offline — will sync',
-  error: 'sync error',
+function SyncNote({ progress, pending, retry }: { progress: Progress; pending: number; retry: () => void }) {
+  const { status, missing } = progress
+  if (status === 'disabled') return null
+  const count = progress.count ?? pending
+  const queued = count ? count + ' pending' : ''
+  const labels = {
+    syncing: 'Syncing…', synced: 'Synced', pending: queued || 'Waiting to sync',
+    offline: 'Offline', error: 'Sync failed', partial: 'Partial sync · ' + missing,
+  }
+  const retryable = status === 'error' || status === 'partial'
+  return <div className="sync-note" role="status">
+    {labels[status]}
+    {(retryable || status === 'offline') && queued && <div>{queued}</div>}
+    {retryable && <button className="sync-retry" onClick={retry}>Retry now</button>}
+  </div>
 }
 
 interface HomeProps {
   backups: React.ReactNode
   data: AppData
   todayIso: string
-  syncStatus: SyncStatus
+  progress: Progress
+  retrySync: () => void
   onSeeAll: () => void
   onOpenSession: (id: string) => void
   onChangeFocus: (focus: FocusGoal) => void
 }
 
-export function Home({ data, todayIso, syncStatus, onSeeAll, onOpenSession, onChangeFocus, backups }: HomeProps) {
+export function Home({ data, todayIso, progress, retrySync, onSeeAll, onOpenSession, onChangeFocus, backups }: HomeProps) {
   const goal = data.settings.weeklyGoal
   const { week, st, recent, lvl, rank } = useMemo(
     () => ({
@@ -49,7 +59,7 @@ export function Home({ data, todayIso, syncStatus, onSeeAll, onOpenSession, onCh
         <h1 className="home-title">Rollbook</h1>
         <div className="home-head-right">
           <div className="home-date">{fmtToday(todayIso)}</div>
-          {SYNC_LABELS[syncStatus] && <div className="sync-note">{SYNC_LABELS[syncStatus]}</div>}
+          <SyncNote progress={progress} pending={data.pending?.length ?? 0} retry={retrySync} />
         </div>
       </header>
 
