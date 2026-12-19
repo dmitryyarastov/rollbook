@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { validateHistory } from './validateHistory'
+import { readClocks } from './preferences'
 import { isValidRank } from './belts'
 import { canonicalTag, canonicalTags } from './curriculum'
 import type { AppData } from './types'
@@ -111,6 +112,8 @@ export function normalize(parsed: Partial<AppData>): AppData {
           : base.settings.weeklyGoal,
     },
     stateUpdatedAt: typeof parsed.stateUpdatedAt === 'number' ? parsed.stateUpdatedAt : 0,
+    ...(parsed.clocks && { clocks: readClocks(parsed.clocks, parsed.stateUpdatedAt ?? 0) }),
+    ...(Array.isArray(parsed.pending) && { pending: parsed.pending.filter(k => typeof k === 'string') }),
   }
 }
 
@@ -138,7 +141,9 @@ export function persist(data: AppData, expected: string | null, recovery = false
   const raw = JSON.stringify(data)
   decode(raw)
   if (localStorage.getItem(STORAGE_KEY) !== expected) throw new Error('History changed in another window.')
-  if (expected !== null && expected !== raw) {
+  // Acknowledgements alone must not displace the user's last recovery copy.
+  if (expected !== null && expected !== raw && (recovery ||
+    JSON.stringify({ ...JSON.parse(expected), pending: undefined }) !== JSON.stringify({ ...data, pending: undefined }))) {
     const key = recovery ? ORIGINAL : PREVIOUS
     if (recovery && localStorage.getItem(key) !== null && localStorage.getItem(key) !== expected) {
       throw new Error('An earlier damaged copy is still archived.')

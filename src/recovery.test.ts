@@ -64,6 +64,14 @@ it.each([PREVIOUS, STORAGE_KEY])('leaves the current history intact on quota fai
   expect(disk.get(STORAGE_KEY)).toBe(raw)
 })
 
+it('retains the previous save when only pending sync keys change', () => {
+  const previous = JSON.stringify(emptyData())
+  disk.set(STORAGE_KEY, previous)
+  const queued = persist({ ...data, pending: ['sessions:one'] }, previous)
+  persist({ ...data, pending: [] }, queued)
+  expect(disk.get(PREVIOUS)).toBe(previous)
+})
+
 it('refuses stale writes', () => {
   disk.set(STORAGE_KEY, raw)
   expect(() => persist(emptyData(), null)).toThrow()

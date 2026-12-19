@@ -1,13 +1,5 @@
-/**
- * Remote sync against Supabase PostgREST — pure mapping/merge functions plus
- * a thin fetch shell. No React in here; the useSync hook owns scheduling.
- *
- * Model: localStorage is the UI's source of truth. Pushes blindly upsert all
- * local non-demo sessions (`merge-duplicates`) — safe because sessions are
- * append-only per id in this app. If a session-EDIT feature ever lands, add
- * a pull-before-every-push, or stale devices may overwrite newer edits.
- * Pulls merge last-write-wins by updatedAt and never delete local rows.
- */
+/** PostgREST row mapping, reconciliation and paginated reads. */
+import { mergePreferences, readClocks } from './preferences'
 import { SUPABASE_ANON_KEY, SUPABASE_URL, SYNC_USER_ID } from './config'
 import { canonicalTag, canonicalTags } from './curriculum'
 import { emptyData } from './store'
@@ -27,11 +19,15 @@ import type {
   Session,
   SessionIntensity,
   Settings,
+  StateClocks,
 } from './types'
 
-export type SyncStatus = 'disabled' | 'syncing' | 'synced' | 'offline' | 'error'
+export type Table = 'sessions' | 'competitions' | 'promotions'
 
 export interface RemoteState {
+  clocks?: StateClocks
+  /** Preserve Postgres sub-millisecond precision for compare-and-set. */
+  version?: string
   focus: FocusGoal
   tagList: string[]
   settings: Settings
@@ -39,6 +35,7 @@ export interface RemoteState {
 }
 
 export interface RemotePull {
+  unavailable?: Table[]
   sessions: Session[]
   competitions: Competition[]
   promotions: Promotion[]
@@ -307,6 +304,8 @@ export function fromStateRow(r: unknown): RemoteState | null {
         typeof settings.showMilestones === 'boolean' ? settings.showMilestones : base.settings.showMilestones,
     },
     updatedAt,
+    version: o.updated_at as string,
+    ...(s.clocks && typeof s.clocks === 'object' ? { clocks: readClocks(s.clocks, updatedAt) } : {}),
   }
 }
 
@@ -379,102 +378,77 @@ export function mergeAppData(d: AppData, remote: RemotePull): AppData {
   const sessions = mergeSessions(d.sessions, remote.sessions)
   const competitions = mergeCompetitions(d.competitions, remote.competitions)
   const promotions = mergePromotions(d.promotions, remote.promotions)
-  const adopt = remote.state !== null && remote.state.updatedAt > d.stateUpdatedAt
-  if (sessions === d.sessions && competitions === d.competitions && promotions === d.promotions && !adopt) return d
-  if (!adopt || remote.state === null) return { ...d, sessions, competitions, promotions }
-  return {
-    ...d,
-    sessions,
-    competitions,
-    promotions,
-    focus: remote.state.focus,
-    tagList: remote.state.tagList,
-    settings: remote.state.settings,
-    stateUpdatedAt: remote.state.updatedAt,
-  }
+  const merged = mergePreferences(d, remote.state)
+  if (sessions === d.sessions && competitions === d.competitions && promotions === d.promotions) return merged
+  return { ...merged, sessions, competitions, promotions }
 }
 
-// ── IO shell ─────────────────────────────────────────────────────────────────
-
-const TIMEOUT_MS = 10_000
-
-const baseHeaders = (): Record<string, string> => ({
+export const TIMEOUT_MS = 10_000
+export const baseHeaders = () => ({
   apikey: SUPABASE_ANON_KEY,
-  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+  Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
 })
 
-export async function pullAll(f: typeof fetch = fetch): Promise<RemotePull> {
-  const get = (path: string) =>
-    f(`${SUPABASE_URL}/rest/v1/${path}`, { headers: baseHeaders(), signal: AbortSignal.timeout(TIMEOUT_MS) })
-  // PostgREST caps responses at 1000 rows; updated_at.desc means a
-  // hypothetical overflow drops the oldest sessions, not the newest.
-  const [sesRes, compRes, promoRes, stateRes] = await Promise.all([
-    get(`sessions?select=*&user_id=eq.${SYNC_USER_ID}&order=updated_at.desc`),
-    get(`competitions?select=*&user_id=eq.${SYNC_USER_ID}&order=updated_at.desc`),
-    get(`promotions?select=*&user_id=eq.${SYNC_USER_ID}&order=updated_at.desc`),
-    get(`app_state?select=*&user_id=eq.${SYNC_USER_ID}`),
-  ])
-  if (!sesRes.ok || !stateRes.ok) throw new Error(`sync pull ${sesRes.status}/${stateRes.status}`)
-  // The competitions and promotions tables may postdate this build's schema
-  // (the SQL addendum not yet run): PostgREST answers 404 for a missing table.
-  // Treat exactly that as "none remote" so sessions keep syncing; anything
-  // else is real.
-  if (!compRes.ok && compRes.status !== 404) throw new Error(`sync pull ${compRes.status}`)
-  if (!promoRes.ok && promoRes.status !== 404) throw new Error(`sync pull ${promoRes.status}`)
-  const sesJson = (await sesRes.json()) as unknown
-  const compJson = compRes.ok ? ((await compRes.json()) as unknown) : []
-  const promoJson = promoRes.ok ? ((await promoRes.json()) as unknown) : []
-  const stateJson = (await stateRes.json()) as unknown
-  return {
-    sessions: (Array.isArray(sesJson) ? sesJson : []).map(fromRow).filter((s): s is Session => s !== null),
-    competitions: (Array.isArray(compJson) ? compJson : [])
-      .map(fromCompRow)
-      .filter((c): c is Competition => c !== null),
-    promotions: (Array.isArray(promoJson) ? promoJson : [])
-      .map(fromPromoRow)
-      .filter((p): p is Promotion => p !== null),
-    state: Array.isArray(stateJson) && stateJson.length > 0 ? fromStateRow(stateJson[0]) : null,
-  }
-}
+const PAGE = 500
 
-export async function pushAll(d: AppData, f: typeof fetch = fetch): Promise<void> {
-  const post = (path: string, body: unknown) =>
-    f(`${SUPABASE_URL}/rest/v1/${path}`, {
-      method: 'POST',
-      headers: {
-        ...baseHeaders(),
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates,return=minimal',
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-  const rows = d.sessions.filter(isPushable).map(toRow)
-  const compRows = d.competitions.filter(isPushable).map(toCompRow)
-  const promoRows = d.promotions.filter(isPushable).map(toPromoRow)
-  const reqs: Promise<Response>[] = []
-  if (rows.length > 0) reqs.push(post('sessions?on_conflict=id', rows))
-  if (d.stateUpdatedAt > 0) {
-    // Never-touched local state (0) must not overwrite remote with defaults.
-    reqs.push(
-      post('app_state?on_conflict=user_id', [
-        {
-          user_id: SYNC_USER_ID,
-          state: { focus: d.focus, tagList: d.tagList, settings: d.settings },
-          updated_at: new Date(d.stateUpdatedAt).toISOString(),
-        },
-      ]),
-    )
+export async function pullAll(f: typeof fetch = fetch): Promise<RemotePull> {
+  const unavailable: Table[] = []
+  const get = (path: string) => f(SUPABASE_URL + '/rest/v1/' + path, {
+    headers: { ...baseHeaders(), Prefer: 'count=exact' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  async function pages<T>(table: Table, map: (row: unknown) => T | null) {
+    const result: T[] = []
+    const seen = new Set<string>()
+    let offset = 0
+    let total: number | undefined
+    for (;;) {
+      const res = await get(table + '?select=*&user_id=eq.' + SYNC_USER_ID +
+        '&order=id.asc&limit=' + PAGE + '&offset=' + offset)
+      if (res.status === 404 && table !== 'sessions' && !offset) {
+        unavailable.push(table)
+        return result
+      }
+      if (!res.ok) throw new Error('Pull ' + table + ' ' + res.status)
+      const page: unknown = await res.json()
+      if (!Array.isArray(page)) throw new Error('Invalid ' + table + ' response')
+      const count = res.headers.get('Content-Range')?.split('/')[1]
+      if (count && count !== '*') {
+        if (!Number.isSafeInteger(Number(count)) || (total !== undefined && Number(count) !== total))
+          throw new Error('History changed during pagination')
+        total = Number(count)
+      }
+      for (const row of page) {
+        const mapped = map(row)
+        if (!mapped) {
+          // Keep usable rows visible, but never confirm or write a table
+          // whose full set of remote IDs could not be established.
+          if (!unavailable.includes(table)) unavailable.push(table)
+          continue
+        }
+        if (seen.has(row.id)) throw new Error('Duplicate page in ' + table)
+        seen.add(row.id)
+        result.push(mapped)
+      }
+      offset += page.length
+      if (total === undefined ? page.length < PAGE : offset === total) return result
+      if (!page.length || (total !== undefined && offset > total)) throw new Error('Incomplete ' + table)
+    }
   }
-  // Tracked outside `reqs`: a 404 (table not created yet) is tolerated for
-  // competitions and promotions only — they stay local and upload on the
-  // first push after the SQL addendum runs. Sessions/app_state stay strict.
-  const compReq = compRows.length > 0 ? post('competitions?on_conflict=id', compRows) : null
-  const promoReq = promoRows.length > 0 ? post('promotions?on_conflict=id', promoRows) : null
-  const [strict, compRes, promoRes] = await Promise.all([Promise.all(reqs), compReq, promoReq])
-  for (const res of strict) {
-    if (!res.ok) throw new Error(`sync push ${res.status}`)
+  async function state() {
+    const res = await get('app_state?select=*&user_id=eq.' + SYNC_USER_ID)
+    if (!res.ok) throw new Error('Pull app_state ' + res.status)
+    const rows: unknown = await res.json()
+    if (!Array.isArray(rows) || rows.length > 1) throw new Error('Invalid app_state')
+    if (!rows.length) return null
+    const value = fromStateRow(rows[0])
+    if (!value) throw new Error('Invalid app_state timestamp')
+    return value
   }
-  if (compRes !== null && !compRes.ok && compRes.status !== 404) throw new Error(`sync push ${compRes.status}`)
-  if (promoRes !== null && !promoRes.ok && promoRes.status !== 404) throw new Error(`sync push ${promoRes.status}`)
+  const [sessions, competitions, promotions, remote] = await Promise.all([
+    pages('sessions', fromRow), pages('competitions', fromCompRow),
+    pages('promotions', fromPromoRow), state(),
+  ])
+  return { sessions, competitions, promotions, state: remote, unavailable }
 }

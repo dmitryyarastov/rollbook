@@ -72,12 +72,18 @@ recovery succeeds. An existing different archive blocks a second replacement.
 
 ## Remote sync (Supabase, optional)
 
-With `src/config.ts` filled in (project URL + publishable key — public-by-design,
-RLS protects the data), the app syncs automatically: pull + merge on launch,
-debounced push on every save/edit, plus on regaining connectivity and on
-foregrounding the PWA. localStorage stays the offline source of truth; sync
-never blocks the UI, and a paused/unreachable project just shows a quiet
-"sync error" on Home while everything keeps working locally.
+Rollbook keeps each change and its pending work together on this device.
+With sync configured, it checks the server on launch, reconnect, foreground
+and after a short pause in editing. It reads all pages before uploading
+missing or newer records. Focus, tags and settings merge independently.
+
+Home shows the pending count, offline status and any incomplete sync.
+Retries start after two seconds and back off to five minutes. Use **Retry now**
+after fixing a connection or table issue. A missing competitions or promotions
+table leaves its records queued. A local save failure pauses sync.
+
+No schema migration is required. Update all devices to this build because
+older clients still use unconditional writes. See [the protocol](docs/sync.md).
 
 - Schema: [supabase-schema.sql](supabase-schema.sql) (run once in the SQL editor).
   On an existing project, run each delimited addendum section at the bottom
@@ -258,7 +264,10 @@ src/
   curriculum.ts  tag vocabulary: canonical names + aliases, the two-level hierarchy, ordering
   tree.ts        the derived skill tree (branches › sub-groups › tags) (tree.test.ts)
   store.ts       localStorage persistence (rollbook:v1) + defaults
-  sync.ts        Supabase PostgREST mapping/merge + IO (useSync.ts schedules)
+  sync.ts        Row mapping, history merge and paginated reads
+  preferences.ts Independent focus, tag and settings clocks
+  outbox.ts      Durable work list, upload plan and conditional writes
+  syncRunner.ts  Serialized cycles, acknowledgements and retries (useSync.ts binds React)
   demo.ts        deterministic demo seed, anchored to "today"
   App.tsx        tab/UI state, save flows, window.rollbook helpers
   components/    TabBar, Chip, Stepper, SessionRow, CompRow, FocusCard,

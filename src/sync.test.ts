@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { enqueue, plan, send } from './outbox'
+import { editPreference } from './preferences'
+import { decode } from './store'
 import { emptyData } from './store'
 import {
   fromCompRow,
@@ -11,7 +14,6 @@ import {
   mergePromotions,
   mergeSessions,
   pullAll,
-  pushAll,
   toCompRow,
   toPromoRow,
   toRow,
@@ -462,88 +464,98 @@ describe('fromStateRow', () => {
   })
 })
 
-describe('pushAll', () => {
-  it('upserts non-demo sessions with the right URL, headers, and body', async () => {
-    const { f, calls } = stubFetch()
-    const d = appData({ sessions: [mk({ id: 'real-1' }), mk({ id: 'demo-0' })] })
-    await pushAll(d, f)
-    expect(calls).toHaveLength(1)
-    expect(calls[0].url).toContain('/rest/v1/sessions?on_conflict=id')
-    const headers = calls[0].init!.headers as Record<string, string>
-    expect(headers.apikey).toBeDefined()
-    expect(headers.Authorization).toMatch(/^Bearer /)
-    expect(headers.Prefer).toBe('resolution=merge-duplicates,return=minimal')
-    const body = JSON.parse(String(calls[0].init!.body)) as { id: string }[]
-    expect(body.map((r) => r.id)).toEqual(['real-1'])
-  })
-
-  it('sends nothing when only demo sessions exist and state is untouched', async () => {
-    const { f, calls } = stubFetch()
-    await pushAll(appData({ sessions: [mk({ id: 'demo-0' })] }), f)
-    expect(calls).toHaveLength(0)
-  })
-
-  it('upserts app_state only once stateUpdatedAt > 0', async () => {
-    const { f, calls } = stubFetch()
-    await pushAll(appData({ stateUpdatedAt: 1234 }), f)
-    expect(calls).toHaveLength(1)
-    expect(calls[0].url).toContain('/rest/v1/app_state?on_conflict=user_id')
-    const body = JSON.parse(String(calls[0].init!.body)) as { user_id: string; state: unknown }[]
-    expect(body[0].user_id).toBe('dmitrii')
-    expect(body[0].state).toEqual({
-      focus: emptyData().focus,
-      tagList: emptyData().tagList,
-      settings: emptyData().settings,
+describe('conditional uploads', () => {
+  const blank = { sessions: [], competitions: [], promotions: [], state: null }
+  it('uploads only missing records and excludes demo IDs across tables', () => {
+    const local = appData({
+      sessions: [mk(), mk(), mk({ id: 'demo-s' })],
+      competitions: [mkComp(), mkComp({ id: 'demo-c' })],
+      promotions: [mkPromo(), mkPromo({ id: 'demo-p' })],
     })
+    const work = plan(local, { ...blank, sessions: [local.sessions[0]] })
+    expect(work.writes.map(w => w.path)).toEqual(['sessions', 'competitions', 'promotions'])
+    expect(work.writes.map(w => w.body)).toEqual([
+      [toRow(local.sessions[1])], [toCompRow(local.competitions[0])], [toPromoRow(local.promotions[0])],
+    ])
+    expect(plan(local, { ...local, state: null }).writes).toEqual([])
   })
 
-  it('upserts non-demo competitions to their own table', async () => {
-    const { f, calls } = stubFetch()
-    const d = appData({ competitions: [mkComp({ id: 'real-c' }), mkComp({ id: 'demo-comp-0' })] })
-    await pushAll(d, f)
-    expect(calls).toHaveLength(1)
-    expect(calls[0].url).toContain('/rest/v1/competitions?on_conflict=id')
-    const headers = calls[0].init!.headers as Record<string, string>
-    expect(headers.Prefer).toBe('resolution=merge-duplicates,return=minimal')
-    const body = JSON.parse(String(calls[0].init!.body)) as { id: string; matches: unknown[] }[]
-    expect(body.map((r) => r.id)).toEqual(['real-c'])
-    expect(body[0].matches).toHaveLength(2)
+  it('persists work atomically and rediscovers missing rows even without a queue', () => {
+    const local = appData({ sessions: [mk()], competitions: [mkComp()], promotions: [mkPromo()] })
+    const queued = enqueue(emptyData(), editPreference(local, 'settings', { weeklyGoal: 4, showMilestones: true }, 50))
+    const reloaded = decode(JSON.stringify(queued))
+    expect(reloaded.pending).toHaveLength(4)
+    expect(reloaded.clocks).toEqual({ focus: 0, tagList: 0, settings: 50 })
+    expect(plan({ ...reloaded, pending: undefined }, blank).pending).toEqual(queued.pending)
   })
 
-  it('upserts non-demo promotions to their own table and tolerates its 404', async () => {
-    const { f, calls } = stubFetch()
-    await pushAll(appData({ promotions: [mkPromo({ id: 'real-p' }), mkPromo({ id: 'demo-promo-0' })] }), f)
-    expect(calls).toHaveLength(1)
-    expect(calls[0].url).toContain('/rest/v1/promotions?on_conflict=id')
-    const body = JSON.parse(String(calls[0].init!.body)) as { id: string }[]
-    expect(body.map((r) => r.id)).toEqual(['real-p'])
-    const missing = stubFetch((url) => (url.includes('/promotions') ? new Response('', { status: 404 }) : okJson([])))
-    await expect(pushAll(appData({ promotions: [mkPromo()] }), missing.f)).resolves.toBeUndefined()
-    const down = stubFetch((url) => (url.includes('/promotions') ? new Response('', { status: 503 }) : okJson([])))
-    await expect(pushAll(appData({ promotions: [mkPromo()] }), down.f)).rejects.toThrow('503')
+  it('uses insert only with returned acknowledgements and no blind merge header', async () => {
+    const s = mk()
+    const work = plan(appData({ sessions: [s] }), blank)
+    const { f, calls } = stubFetch(() => okJson([toRow(s)]))
+    await send(work.writes[0], f)
+    expect(calls[0].url).toMatch(/rest\/v1\/sessions$/)
+    expect(calls[0].init?.method).toBe('POST')
+    expect(calls[0].init?.headers).toMatchObject({ Prefer: 'return=representation', apikey: expect.any(String) })
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual([toRow(s)])
   })
 
-  it('sends no competitions request when only demo comps exist', async () => {
-    const { f, calls } = stubFetch()
-    await pushAll(appData({ competitions: [mkComp({ id: 'demo-comp-0' })] }), f)
-    expect(calls).toHaveLength(0)
+  it.each([404, 409, 503])('rejects failed inserts with status %i', async status => {
+    const work = plan(appData({ sessions: [mk()] }), blank)
+    const { f } = stubFetch(() => new Response('', { status }))
+    await expect(send(work.writes[0], f)).rejects.toThrow(String(status))
   })
 
-  it('tolerates a 404 on competitions (table not created yet) but nothing else', async () => {
-    const respond404 = (url: string) =>
-      url.includes('/competitions') ? new Response('missing', { status: 404 }) : okJson([])
-    const { f } = stubFetch(respond404)
-    const d = appData({ sessions: [mk()], competitions: [mkComp()] })
-    await expect(pushAll(d, f)).resolves.toBeUndefined()
-    const bad = stubFetch((url) =>
-      url.includes('/competitions') ? new Response('down', { status: 503 }) : okJson([]),
-    )
-    await expect(pushAll(d, bad.f)).rejects.toThrow('503')
+  it('requires strictly older versions on PATCH and detects a lost race', async () => {
+    const old = mk({ updatedAt: 10 })
+    const newer = { ...old, updatedAt: 20 }
+    const work = plan(appData({ sessions: [newer] }), { ...blank, sessions: [old] })
+    expect(work.writes[0].method).toBe('PATCH')
+    expect(new URLSearchParams(work.writes[0].path.split('?')[1]).get('id')).toBe('eq.' + old.id)
+    expect(decodeURIComponent(work.writes[0].path)).toContain('updated_at=lt.' + new Date(20).toISOString())
+    await expect(send(work.writes[0], stubFetch().f)).rejects.toThrow('conflict')
+    expect(plan(appData({ sessions: [old] }), { ...blank, sessions: [newer] }).pending).toEqual([])
   })
 
-  it('rejects on a non-ok response (paused project)', async () => {
-    const { f } = stubFetch(() => new Response('paused', { status: 503 }))
-    await expect(pushAll(appData({ sessions: [mk()] }), f)).rejects.toThrow('503')
+  it('keeps unavailable tables queued while allowing session writes', () => {
+    const local = appData({ sessions: [mk()], competitions: [mkComp()], promotions: [mkPromo()] })
+    const work = plan(local, { ...blank, unavailable: ['competitions', 'promotions'] })
+    expect(work.pending).toHaveLength(3)
+    expect(work.writes.map(w => w.path)).toEqual(['sessions'])
+  })
+
+  it('batches a large restore', () => {
+    const work = plan(appData({ sessions: Array.from({ length: 211 }, () => mk()) }), blank)
+    expect(work.writes.map(w => w.keys.length)).toEqual([100, 100, 11])
+  })
+
+  it('keeps a newer remote focus and local settings without overwriting added tags', () => {
+    const initial = appData({ tagList: ['Kimura'], stateUpdatedAt: 1 })
+    const local = editPreference(editPreference(initial, 'settings', { weeklyGoal: 5, showMilestones: true }, 2),
+      'tagList', ['Kimura', 'Passing'], 3)
+    const state = { ...initial, updatedAt: 9, clocks: { focus: 9, tagList: 8, settings: 1 },
+      focus: { title: 'New focus', tag: 'Armbar' }, tagList: ['Kimura', 'Armbar'],
+      version: '2026-09-01T10:00:00.123456+00:00' }
+    const remote = { ...blank, state }
+    const merged = mergeAppData(local, remote)
+    expect(merged.focus).toEqual(state.focus)
+    expect(merged.settings.weeklyGoal).toBe(5)
+    expect(merged.tagList).toEqual(['Kimura', 'Armbar', 'Passing'])
+    expect(merged.stateUpdatedAt).toBe(10)
+    const [write] = plan(merged, remote).writes
+    expect(write.method).toBe('PATCH')
+    expect(decodeURIComponent(write.path)).toContain('updated_at=eq.' + state.version)
+    const roundTrip = fromStateRow(write.body)!
+    expect(roundTrip.clocks).toEqual({ focus: 9, tagList: 8, settings: 2 })
+    expect(plan(merged, { ...blank, state: roundTrip }).writes).toEqual([])
+  })
+
+  it('never sends stale preferences when logging a session', () => {
+    const local = appData({ stateUpdatedAt: 10, sessions: [mk()] })
+    const remote = { ...blank, state: { ...emptyData(), updatedAt: 15, focus: { title: 'New', tag: 'Kimura' } } }
+    const merged = mergeAppData(local, remote)
+    expect(merged.focus.title).toBe('New')
+    expect(plan(merged, remote).writes.map(w => w.path)).toEqual(['sessions'])
   })
 })
 
@@ -559,12 +571,13 @@ describe('pullAll', () => {
           : okJson([{ state: {}, updated_at: '2026-08-04T09:00:00Z' }]),
     )
     const pull = await pullAll(f)
-    expect(calls.some((c) => c.url.includes('sessions?select=*&user_id=eq.dmitrii&order=updated_at.desc'))).toBe(true)
-    expect(calls.some((c) => c.url.includes('competitions?select=*&user_id=eq.dmitrii&order=updated_at.desc'))).toBe(
+    expect(calls.some((c) => c.url.includes('sessions?select=*&user_id=eq.dmitrii&order=id.asc'))).toBe(true)
+    expect(calls.some((c) => c.url.includes('competitions?select=*&user_id=eq.dmitrii&order=id.asc'))).toBe(
       true,
     )
     expect(calls.some((c) => c.url.includes('app_state?select=*&user_id=eq.dmitrii'))).toBe(true)
     expect(pull.sessions.map((s) => s.id)).toEqual(['r1'])
+    expect(pull.unavailable).toContain('sessions')
     expect(pull.competitions.map((c) => c.id)).toEqual(['rc1'])
     expect(pull.state).not.toBeNull()
   })

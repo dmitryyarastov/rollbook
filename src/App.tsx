@@ -13,6 +13,7 @@ import { emptyData, persist, readHistory, uid, useAppData } from './store'
 import type { Snapshot } from './store'
 import { Backups, EmergencyExport, restore } from './components/Backups'
 import { specBreakdownSum } from './specific'
+import { editPreference } from './preferences'
 import { useSync } from './useSync'
 import { isPromotionDate, isValidRank } from './belts'
 import type { Rank } from './belts'
@@ -75,7 +76,7 @@ export default function App() {
 
 function Tracker({ initial }: { initial: Snapshot }) {
   const { data, update, failed, retry } = useAppData(initial)
-  const { status: syncStatus, requestPush } = useSync(data, update)
+  const { progress, change, retrySync } = useSync(data, update, failed)
   const todayIso = useTodayIso()
   const [tab, setTab] = useState<Tab>('dash')
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -162,7 +163,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
       tags: canonicalTags(form.tags),
       time: toHhmm(start),
     }
-    update((d) => ({ ...d, sessions: [...d.sessions, session] }))
+    change((d) => ({ ...d, sessions: [...d.sessions, session] }))
     // `when` resets too: a stale picked time would silently re-date the next
     // session. Gi/roundMin stay because they are sticky preferences; duration
     // and intensity reset because they are facts about this particular class.
@@ -181,7 +182,6 @@ function Tracker({ initial }: { initial: Snapshot }) {
       when: null,
     }))
     setSaved(true)
-    requestPush()
   }
 
   const saveComp = () => {
@@ -200,10 +200,9 @@ function Tracker({ initial }: { initial: Snapshot }) {
       matches: compForm.matches.map((m) => ({ ...m, submission: m.submission.trim() })),
       tags: canonicalTags(compForm.tags),
     }
-    update((d) => ({ ...d, competitions: [...d.competitions, comp] }))
+    change((d) => ({ ...d, competitions: [...d.competitions, comp] }))
     setCompForm((f) => ({ ...EMPTY_COMP_FORM, gi: f.gi }))
     setSaved(true)
-    requestPush()
   }
 
   // A new name enters in its canonical spelling (an alias of a known tag folds
@@ -211,12 +210,11 @@ function Tracker({ initial }: { initial: Snapshot }) {
   const addTag = (name: string) => {
     const tag = canonicalTag(name)
     const stamp = Date.now()
-    update((d) =>
+    change((d) =>
       tag === '' || d.tagList.some((t) => t.toLowerCase() === tag.toLowerCase())
         ? d
-        : { ...d, tagList: [...d.tagList, tag], stateUpdatedAt: stamp },
+        : editPreference(d, 'tagList', [...d.tagList, tag], stamp),
     )
-    requestPush()
   }
 
   // A promotion (or a correction) is a new rank event — never an edit.
@@ -231,14 +229,12 @@ function Tracker({ initial }: { initial: Snapshot }) {
       belt: rank.belt,
       stripes: rank.stripes,
     }
-    update((d) => ({ ...d, promotions: [...d.promotions, promotion] }))
-    requestPush()
+    change((d) => ({ ...d, promotions: [...d.promotions, promotion] }))
   }
 
   const setFocus = (focus: FocusGoal) => {
     const stamp = Date.now()
-    update((d) => ({ ...d, focus, stateUpdatedAt: stamp }))
-    requestPush()
+    change((d) => editPreference(d, 'focus', focus, stamp))
   }
 
   return (
@@ -253,10 +249,10 @@ function Tracker({ initial }: { initial: Snapshot }) {
           <Home
             data={data}
             todayIso={todayIso}
-            syncStatus={failed ? 'disabled' : syncStatus}
+            progress={progress}
+            retrySync={retrySync}
             backups={<Backups data={data} onRestore={backup => {
-              update(current => restore(current, backup))
-              requestPush()
+              change(current => restore(current, backup))
             }} />}
             onSeeAll={() => pickTab('history')}
             onOpenSession={openSession}

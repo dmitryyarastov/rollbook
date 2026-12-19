@@ -139,6 +139,14 @@
   line-height: 1;
   color: var(--color-neutral-600);
 }
+.sync-retry {
+  display: block;
+  min-height: 44px;
+  margin-left: auto;
+  font-family: inherit;
+  color: var(--color-accent-300);
+  text-decoration: underline;
+}
 
 /* ── Home: level ── */
 

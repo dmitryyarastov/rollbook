@@ -21,7 +21,7 @@ function missing<T extends { id: string }>(current: T[], incoming: T[]) {
 export function restore(current: AppData, backup: AppData): AppData {
   const fresh = !current.sessions.length && !current.competitions.length && !current.promotions.length &&
     !current.stateUpdatedAt
-  if (fresh) return backup
+  if (fresh) return { ...backup, pending: current.pending }
   return {
     ...current,
     sessions: current.sessions.concat(missing(current.sessions, backup.sessions)),
