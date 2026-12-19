@@ -26,7 +26,12 @@ export function validateHistory(d: AppData) {
       check(stamp(r.createdAt) && (r.updatedAt === undefined || stamp(r.updatedAt)))
     }
   }
+  for (const r of [...d.sessions, ...(d.competitions ?? [])]) {
+    if (r.visibilityAt !== undefined) check(stamp(r.visibilityAt))
+    if (r.deleted !== undefined) check(typeof r.deleted === 'boolean' && (!r.deleted || r.visibilityAt))
+  }
   for (const s of d.sessions) {
+    check(s.notes === undefined || typeof s.notes === 'string')
     check(typeof s.title === 'string' && typeof s.gi === 'boolean' && strings(s.tags))
     check([4, 5, 6, 8].includes(s.roundMin) && count(s.rolls, 1000) && count(s.subsFor) && count(s.subsAgainst))
     check(s.specific === undefined || count(s.specific, 1000))

@@ -2,7 +2,7 @@
 
 ## Lifecycle
 
-The database schema and the primary localStorage key stay unchanged. The new
+The primary localStorage key stays unchanged. Apply the Phase 3 SQL addendum before deploying. The new
 client uses the existing PostgREST API. Update all devices before relying on
 conditional writes. A Phase 1 client can still perform unconditional upserts
 and omit the new field clocks.
@@ -34,6 +34,27 @@ and omit the new field clocks.
    table pending while other tables proceed. Failed reads of required
    tables prevent writes. Retries start at 2 seconds, double up to 5 minutes
    and pause offline. Retry now bypasses the timer.
+
+## Corrections and reversible deletion
+
+Apply the idempotent Phase 3 block in `supabase-schema.sql` first. Only new
+columns are needed. The app never issues DELETE. Existing history defaults
+to visible with a zero visibility clock, and existing notes default to empty.
+Roll out to all devices because older builds do not filter deleted entries.
+
+Session and competition content edits retain their ID and creation time.
+The existing row timestamp controls content, including session notes. An
+editor records both original versions and blocks stale saves after a pull.
+As before, concurrent offline content edits use the latest timestamp.
+
+Delete and Restore update only `deleted` and the millisecond `visibility_at`
+clock. The outbox uses a separate conditional PATCH with a strictly older
+visibility filter. Content PATCH requests exclude both fields. Inserts
+include both so deleting a never-synced record remains reversible on other
+devices. Merge chooses visibility independently, with the server breaking
+exact visibility ties. A stale edit cannot resurrect a deleted record.
+Keep all rows available to sync and backup. Supply `activeHistory` to
+Home, Techniques, Progress and the logging shortcuts.
 
 ## Preferences
 
@@ -134,7 +155,7 @@ Model it on competitions end-to-end. Promotions (belt rank events, October 2026)
 | any whitelisted value set (`RoundMin`, `CardioRating`, `Placement`, `Belt`, `time` format, …) | all three declarations: `src/types.ts` union, `src/sync.ts` sanitizer whitelist/regex (for `Belt` and its stripe caps: `isValidRank` in `src/belts.ts`), `supabase-schema.sql` CHECK — identically |
 | `Session`/`Competition`/`Promotion` shape | `src/store.ts` `load` defaults, `src/sync.ts` row types + `toRow`/`fromRow` (or the comp/promo twins), SQL addendum, `src/sync.test.ts` round-trip |
 | a tag's canonical spelling or aliases (`TAG_DEFS` in `src/curriculum.ts`) | nothing in `src/sync.ts` — the sanitizers call `canonicalTags`/`canonicalTag` and follow; the folding cases in `src/sync.test.ts` if they use that tag; keep the fold idempotent and alias-only (the rename section above) |
-| edit/delete | define conflict semantics and durable tombstones before allowing deletion |
+| edit/delete | keep content and visibility edits independent and test simultaneous updates |
 | `mergeAppData` | cover all entity arrays and unchanged references |
 | store updater | verify saves during pull and upload in `syncRunner.test.ts` |
 | local mutation | call `change` and use `editPreference` for a preference field |

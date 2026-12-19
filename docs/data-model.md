@@ -1,10 +1,10 @@
 # Data model
 
-All persistent state is one `AppData` object (src/types.ts — `AppData`) held in React state and mirrored to a single localStorage key. localStorage is the UI's source of truth; remote sync (see [sync.md](sync.md)) is background convenience and never authoritative for deletions. Every type below lives in src/types.ts unless noted. The XP/level/characteristics system deliberately adds **nothing** here — it is a pure derivation from the sessions/competitions below (src/xp.ts, see [stats.md](stats.md)): no stored XP, no new fields, no sync or migration surface. Belt rank is the one exception, and deliberately so: a rank is **awarded** by a coach, not derivable from logged history, so it is stored — as append-only `Promotion` events (below).
+Training history lives in `rollbook:v1`. Drafts and class templates are saved independently in `rollbook:log:v1` and stay on this device.
 
 ## Core invariants (read first)
 
-- Sessions, competitions and promotions remain append-only in the UI. The sync protocol inserts missing rows and conditionally updates older versions.
+- Sessions and competitions support same-ID edits and reversible deletion. Promotions remain append-only.
 - **Calendar dates are local `yyyy-mm-dd` strings.** They are produced by src/dates.ts — `toIso` (local getters) and parsed by `parseIso`. `toISOString()` / any UTC API is banned for calendar dates: an evening session must land on that local day. Weeks are Monday-start (src/dates.ts — `mondayOf`).
 - **Timestamps (`createdAt`/`updatedAt`) are epoch-ms numbers, app-authoritative.** The DB has no `now()` defaults or triggers (supabase-schema.sql) — a DB trigger would corrupt LWW for offline-delayed pushes. `updatedAt` drives last-write-wins merges in src/sync.ts — `mergeById`.
 - **`demo-` prefixed ids never sync in either direction** (src/sync.ts — `isPushable`, also applied to remote rows inside `mergeById`).
@@ -14,33 +14,33 @@ All persistent state is one `AppData` object (src/types.ts — `AppData`) held i
 
 ### `Session`
 
-One training session. Created only by `saveSession` in src/App.tsx; never mutated afterward.
+A session is created or corrected by `makeSession` in `src/logging.ts`. Its optional `notes` field is plain text. Both training and competition entries support `deleted` and `visibilityAt`.
 
 | Field | Type | Semantics |
 |---|---|---|
 | `id` | `string` | From src/store.ts — `uid()` (`crypto.randomUUID()` with a timestamp+random fallback). `demo-N` for seed data. Upsert conflict key remotely. |
 | `date` | `string` | Local calendar date `yyyy-mm-dd`. Derived from the *resolved start* (see `time`), not from save time. Pushed verbatim to the DB `date` column, never routed through a JS `Date` on the sync path. |
 | `createdAt` | `number` | Epoch ms at save. Used as merge tiebreak sort key for remote-only rows and as the `updatedAt` backfill for pre-sync blobs. |
-| `updatedAt` | `number` | Epoch ms of last local edit — in practice equal to `createdAt` because sessions are append-only. LWW clock per row. |
+| `updatedAt` | `number` | Millisecond version of the entry content. Visibility changes use a separate clock. |
 | `title` | `string` | Computed once at save by src/dates.ts — `autoTitle` from the resolved start (weekday morning/afternoon/evening class, weekend open mat) and stored; never recomputed. |
 | `gi` | `boolean` | Gi vs no-gi. |
 | `rolls` | `number` | Free-sparring round count. SQL check: 0–1000. Every round-based stat counts `rolls + specific` together (src/stats.ts — `sessionRounds`, see [stats.md](stats.md)). |
-| `specific` | `number` | Positional ("specific") sparring rounds, **total**, logged beside free rolls. Integer, SQL check: 0–1000, column default 0. `0` on rows from before the October 2026 split (`normalize()` backfill). Counted with `rolls` in every round stat; also summed alone for the Home "Specific · week" card. **Lockstep rule:** on app-written rows `saveSession` computes `specific = specBreakdownSum(form)` (src/specific.ts — the sum over every format in `SPEC_FORMATS`); it remains the only field round stats read (the breakdown never additionally feeds rounds). |
+| `specific` | `number` | Total positional rounds, including any unclassified legacy rounds kept separately in the edit form. |
 | `specClosed` / `specOpen` / `specSide` / `specMount` / `specBack` / `specTurtle` | `number` | Per-format breakdown of `specific` — the gym's 2+2-minute swap formats (closed guard retention/passing, open guard passing, then side control, mount, back control and turtle — control from top vs escape from bottom; each side plays both roles). The single list of formats, in curriculum order, is `SPEC_FORMATS` in src/specific.ts. Integers, SQL checks: 0–1000 each, column defaults 0. `0` on rows from before a format existed (`normalize()` backfill): a legacy row from before any format keeps an untyped `specific` total with a zero breakdown, and a row logged when only closed/mount/open existed has zeros in side/back/turtle. Feed the per-type SessionRow stats and the `matchesSpecific` characteristic predicates in src/xp.ts ([stats.md](stats.md)) — never round stats directly. |
-| `subsFor` / `subsAgainst` | `number` | Submission tallies — **historical only**: counting was retired from the UI 2026-10 (`saveSession` writes 0; the fields and their SQL checks, 0–1000 each, remain for old rows, which SessionRow shows as a condensed `F–A` stat). |
+| `subsFor` / `subsAgainst` | `number` | Submission tallies — **historical only**: counting was retired from the UI 2026-10 (`makeSession` writes 0; the fields and their SQL checks, 0–1000 each, remain for old rows, which SessionRow shows as a condensed `F–A` stat). |
 | `roundMin` | `RoundMin` | Minutes per round: `4 \| 5 \| 6 \| 8`. Triple-declared (see coupling table). Drives mat-hours math in [stats.md](stats.md). |
 | `durationMin` | `number \| null` | Whole class/open-mat minutes, integer 1–600. `null` on rows saved before the September 2026 load controls. Independent of the sparring-time product `(rolls + specific) × roundMin`. |
 | `intensity` | `SessionIntensity \| null` | Whole-session RPE: `1 \| 2 \| 3 \| 4 \| 5` (easy → maximal). `null` on legacy rows. Triple-declared. |
-| `tags` | `string[]` | Free-form technique tags; membership in `AppData.tagList` is *not* enforced (stats union session tags back in via src/stats.ts — `withSessionTags`). Stored in their **canonical spelling** (src/curriculum.ts — `canonicalTags`, see [curriculum.md](curriculum.md)): `saveSession` folds the form's tags, and `normalize()` / the pull sanitizer fold rows written before a rename on the way in — a read-side normalization, never an in-place migration. |
+| `tags` | `string[]` | Free-form technique tags; membership in `AppData.tagList` is *not* enforced (stats union session tags back in via src/stats.ts — `withSessionTags`). Stored in their **canonical spelling** (src/curriculum.ts — `canonicalTags`, see [curriculum.md](curriculum.md)): `makeSession` folds the form's tags, and `normalize()` / the pull sanitizer fold rows written before a rename on the way in — a read-side normalization, never an in-place migration. |
 | `time` | `string \| null` | Actual session start, local `'HH:MM'` 24h. `null` on rows created before the time picker existed (and on demo rows). Regex-validated on pull and by SQL check — the two patterns must stay identical. |
 
-**Training-form reset semantics.** `LogForm.when` (`'HH:MM' | null`) is the *picked* wall-clock time; `null` means "now". At save, src/dates.ts — `resolveWhen(now, when)` resolves it to the **most recent occurrence** of that wall-clock time: today if already passed, else yesterday — because classes are logged the morning after. `Session.date`, `Session.title`, and `Session.time` all derive from that resolved instant; `createdAt`/`updatedAt` use the actual save moment. After save, counts/tags/`when` reset and duration/RPE return to 60 minutes / 3 because they are per-session facts; only `gi`/`roundMin` persist as sticky preferences (src/App.tsx — `saveSession` form reset).
+**Training-form reset semantics.** Automatic dates resolve a picked time to its most recent occurrence. An explicit local date takes priority and permits an unknown time. Only gi and round length carry across new session saves. Saving or canceling an edit resumes the previous draft.
 
 ### `Competition` and `CompMatch`
 
-A competition entry — append-only per id, same rule as `Session`. Created only by `saveComp` in src/App.tsx. Matches live as a `CompMatch[]` **on the row** (jsonb column remotely, not a child table): the anon role cannot DELETE, so child rows could never be reconciled — the whole competition is the atomic LWW unit.
+`makeCompetition` preserves ID and creation time during edits. Match results are stored together in a JSON array on the competition row.
 
-`Competition` fields: `id`, `createdAt`, `updatedAt` as in `Session`; `date` is the local save day (`toIso(now)` — no time picker, no `resolveWhen` shift). `title` is resolved at save time (trimmed event name or the default `'Competition'` — the default is also the pull-sanitizer fallback in src/sync.ts — `fromCompRow`). `gi: boolean`; `cardio: CardioRating` (`0..5`, `0` = unrated, `5` = gassed); `placement: Placement` (`'none' | 'bronze' | 'silver' | 'gold'`, `'none'` = no medal — the default; triple-declared, see coupling table); `workedWell` / `didntWork` free text, trimmed at save; `matches: CompMatch[]`; `tags: string[]` — techniques worked during the event, same tag vocabulary as sessions (a real `text[]` column remotely, filtered to string members and folded to canonical spellings on pull — unlike the jsonb `matches`); `saveComp` folds them the same way. `placement` and `tags` are the evidence the competition goal milestones read (src/stats.ts — `medalMilestone` / `openGuardMilestone`, see [stats.md](stats.md)).
+`Competition` fields: `id`, `createdAt`, `updatedAt` as in `Session`; `date` defaults to today and accepts an earlier date. `title` is resolved at save time (trimmed event name or the default `'Competition'` — the default is also the pull-sanitizer fallback in src/sync.ts — `fromCompRow`). `gi: boolean`; `cardio: CardioRating` (`0..5`, `0` = unrated, `5` = gassed); `placement: Placement` (`'none' | 'bronze' | 'silver' | 'gold'`, `'none'` = no medal — the default; triple-declared, see coupling table); `workedWell` / `didntWork` free text, trimmed at save; `matches: CompMatch[]`; `tags: string[]` — techniques worked during the event, same tag vocabulary as sessions (a real `text[]` column remotely, filtered to string members and folded to canonical spellings on pull — unlike the jsonb `matches`); `makeCompetition` folds them the same way. `placement` and `tags` are the evidence the competition goal milestones read (src/stats.ts — `medalMilestone` / `openGuardMilestone`, see [stats.md](stats.md)).
 
 `CompMatch`: `outcome: CompOutcome` (`'win' | 'loss' | 'draw'`), `myPoints` / `theirPoints: number`, `submission: string` — non-empty means the match ended by that submission (mine on a win, theirs on a loss). The jsonb column has no per-field SQL checks; the client-side caps in src/sync.ts — `sanitizeMatches` (`MAX_MATCHES = 50`, `MAX_POINTS = 1000`, outcome whitelist) are the only bounds on pulled data.
 
@@ -48,7 +48,7 @@ A competition entry — append-only per id, same rule as `Session`. Created only
 
 ### `Promotion` (belt rank events)
 
-One rank event: "the rank became `belt`/`stripes` on `date`". Append-only per id, same rule as `Session`. Created only by `addPromotion` in src/App.tsx (called from the Progress belt card, src/components/BeltCard.tsx); never mutated afterward.
+One rank event: "the rank became `belt`/`stripes` on `date`". Append-only per id. Created only by `addPromotion` in src/App.tsx (called from the Progress belt card, src/components/BeltCard.tsx); never mutated afterward.
 
 **Why rank is stored, not derived.** Everything else on the character sheet (XP, levels, characteristics) is recomputed from logged history and stores nothing. A belt or stripe is awarded by a coach — no amount of logged training implies one — so it is the one attribute that must be recorded. Storing it as an **event list** rather than a single "current rank" field keeps it inside the append-only rule: the current rank is a pure derivation over the events (src/belts.ts — `currentRank`, see [stats.md](stats.md)), and the blind full-table upsert stays safe for it.
 
@@ -77,9 +77,9 @@ One rank event: "the rank became `belt`/`stripes` on `date`". Append-only per id
 | `clocks` | optional `StateClocks` | Millisecond stamps for focus, tagList and settings. Legacy snapshots inherit the row version. |
 | `pending` | optional `string[]` | Local keys referencing durable payloads. Full reconciliation reconstructs missing work. |
 
-### Ephemeral (never persisted)
+### Draft state
 
-`Tab` (`'dash' | 'history' | 'log' | 'tech' | 'progress'`), `GiFilter` (`'All' | 'Gi' | 'No-Gi'`), `LogMode` (`'training' | 'comp'`), `LogForm`, `CompForm` — all React state in src/App.tsx. `LogForm` carries seven round counts — `rolls` plus the six typed specific formats `specClosed`/`specOpen`/`specSide`/`specMount`/`specBack`/`specTurtle` (there is no `specific` form field: `saveSession` computes the stored total as their sum via `specBreakdownSum`; the subs steppers and their `subsFor`/`subsAgainst` form fields were removed 2026-10 — `saveSession` writes those session fields as 0) — plus `roundMin`, `durationMin`, `intensity`, `gi`, `tags`, `when`. Its defaults are `EMPTY_FORM` in src/App.tsx (`rolls: 0`, all six `spec*` counts `0`, `roundMin: 5`, `durationMin: 60`, `intensity: 3`, `gi: true`, `when: null`); the post-save reset zeroes all seven counts. `CompForm` defaults are `EMPTY_COMP_FORM` (`cardio: 0`, `gi: true`, `placement: 'none'`, empty `tags`). After a comp save, only `gi` survives the reset (sticky preference).
+`useLogbook` owns independent training and competition drafts, the active mode, any pending correction and named templates. The draft key is outside training history, backup exports and remote sync. See `src/logging.ts` for defaults and legacy fields.
 
 ## localStorage blob (`rollbook:v1`)
 
@@ -105,9 +105,9 @@ There are no versioned migrations and no version bump planned — `normalize()` 
 
 `uid()` (src/store.ts): `crypto.randomUUID()` when available, else `base36(now)-base36(random)`. The remote `id` column is `text`, not `uuid`, so the fallback shape is legal remotely — keep it that way.
 
-## The append-only rule
+## Entry corrections
 
-Corrections to rank are new events. History rows merge by ID. Missing rows in either direction never imply deletion. See [sync.md](sync.md) for conflict rules. Deletion would require durable tombstones and compatible clients on all devices.
+A content correction updates `updatedAt` and preserves `createdAt`. Delete and Restore write the separate `visibilityAt` clock. Stats use the active subset. See [sync.md](sync.md).
 
 ## Demo data (src/demo.ts — `demoData`)
 
@@ -127,7 +127,7 @@ Sessions get ids `demo-0..n` (index after date-sort), `createdAt = updatedAt = `
 | If you change… | You must also change… |
 |---|---|
 | Any `Session` field (add/rename) | src/store.ts — `normalize()` backfill; src/sync.ts — `toRow` + `fromRow` (with sanitization); supabase-schema.sql idempotent addendum (run **before** deploying — a missing sessions column 400s/PGRST204 and pushes fail strict, unlike the tolerated 404 for a whole missing competitions table); src/demo.ts session mapper; tests. |
-| A specific-training format (add one) | Its `SPEC_FORMATS` entry and `SpecKey` member in src/specific.ts (key, Log label, history caption — the Log steppers, SessionRow captions, `specBreakdownSum` and so the `recoversBreakdown` tie-break all follow the list); the `Session` + `LogForm` field in src/types.ts; the `roundCount` backfill in `normalize()`; `EMPTY_FORM`, the `saveSession` copy, and the post-save reset in src/App.tsx; the `spec_*` column in src/sync.ts `SessionRow`/`toRow`/`fromRow` (`Math.min(1000, count(…))`); an SQL addendum applied **before** deploy; src/demo.ts zero; a deliberate `matchesSpecific` decision in src/xp.ts; tests (`specific.test.ts` order, `mk` factories). |
+| A specific-training format (add one) | Its `SPEC_FORMATS` entry and `SpecKey` member in src/specific.ts (key, Log label, history caption — the Log steppers, SessionRow captions, `specBreakdownSum` and so the `recoversBreakdown` tie-break all follow the list); the `Session` + `LogForm` field in src/types.ts; the `roundCount` backfill in `normalize()`; `EMPTY_FORM`, the `makeSession` copy, and the post-save reset in src/App.tsx; the `spec_*` column in src/sync.ts `SessionRow`/`toRow`/`fromRow` (`Math.min(1000, count(…))`); an SQL addendum applied **before** deploy; src/demo.ts zero; a deliberate `matchesSpecific` decision in src/xp.ts; tests (`specific.test.ts` order, `mk` factories). |
 | Any `Competition`/`CompMatch` field (add/rename) | src/store.ts — `normalize()` (if defaulting needed); src/sync.ts — `toCompRow` + `fromCompRow`/`sanitizeMatches`; supabase-schema.sql idempotent addendum (a new **column** on the pushed competitions table must be applied **before** deploy — the tolerated 404 covers only the whole table missing, a missing column 400s the comp push); src/demo.ts comp seeds; tests. |
 | Any `Promotion` field (add/rename) | src/store.ts — `normalize()` filter; src/sync.ts — `toPromoRow` + `fromPromoRow`; supabase-schema.sql idempotent addendum (a new **column** on the pushed promotions table must be applied **before** deploy, same as comps — the tolerated 404 covers only the whole table missing); src/demo.ts rank seeds; tests (`mkPromo` in `sync.test.ts`, `mkP` in `belts.test.ts`). |
 | `Belt` union or a stripe cap (src/types.ts, src/belts.ts — `BELTS`/`maxStripes`) | `isValidRank` (the shared sanitizer leg for both `normalize()` and `fromPromoRow`); the `belt in (…)` check and `promotions_stripes_check` in supabase-schema.sql; `nextRank`/`rankLabel`/`promotionLabel` and `BELT_LABEL` in src/belts.ts; the `.belt--{belt}` color classes in src/app.css; `belts.test.ts` pinned ladder. |
@@ -140,6 +140,6 @@ Sessions get ids `demo-0..n` (index after date-sort), `createdAt = updatedAt = `
 | `focus`/`tagList`/`settings` shape | Update the store, `fromStateRow`, `preferences.ts`, upload mapping and tests together. |
 | `DEFAULT_TAGS` | Curriculum ordering coverage in src/curriculum.ts ([curriculum.md](curriculum.md)); src/demo.ts tag pools (`SHOWCASE`, `FILLER_TAGS`) which assume these names. |
 | `STORAGE_KEY` (`rollbook:v1`) | Don't — existing installs would lose their data. A bump would need an explicit old-key read-and-migrate in `normalize()`. |
-| Append-only assumption (any edit/delete feature, for any of the three entities) | src/sync.ts push model (pull-before-every-push at minimum), the header comment in src/sync.ts, and this document. |
+| Visibility | Keep `activeHistory`, row mapping, backup validation and outbox guards in agreement. |
 
 Siblings: [architecture.md](architecture.md) · [sync.md](sync.md) · [stats.md](stats.md) · [curriculum.md](curriculum.md) · [design-system.md](design-system.md) · [build-pwa.md](build-pwa.md) · [testing.md](testing.md) · [operations.md](operations.md)

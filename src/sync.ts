@@ -20,6 +20,7 @@ import type {
   SessionIntensity,
   Settings,
   StateClocks,
+  Visibility,
 } from './types'
 
 export type Table = 'sessions' | 'competitions' | 'promotions'
@@ -47,7 +48,19 @@ export const isPushable = (s: { id: string }): boolean => !s.id.startsWith('demo
 
 // ── Row mapping ──────────────────────────────────────────────────────────────
 
-interface SessionRow {
+interface VisibilityRow {
+  deleted: boolean
+  visibility_at: number
+}
+
+function readVisibility(o: Record<string, unknown>): Visibility {
+  const v = o.visibility_at
+  return typeof v === 'number' && Number.isSafeInteger(v) && v > 0 && v <= 8640000000000000
+    ? { visibilityAt: v, deleted: o.deleted === true } : {}
+}
+
+interface SessionRow extends VisibilityRow {
+  notes: string
   id: string
   user_id: string
   date: string
@@ -74,6 +87,9 @@ interface SessionRow {
 
 export function toRow(s: Session): SessionRow {
   return {
+    notes: s.notes ?? '',
+    deleted: !!s.deleted,
+    visibility_at: s.visibilityAt ?? 0,
     id: s.id,
     user_id: SYNC_USER_ID,
     date: s.date, // verbatim yyyy-mm-dd — never routed through a JS Date
@@ -127,6 +143,8 @@ export function fromRow(r: unknown): Session | null {
     date: o.date,
     createdAt,
     updatedAt,
+    ...readVisibility(o),
+    ...(typeof o.notes === 'string' && o.notes && { notes: o.notes }),
     title: typeof o.title === 'string' ? o.title : '',
     gi: o.gi === true,
     rolls: count(o.rolls),
@@ -148,7 +166,7 @@ export function fromRow(r: unknown): Session | null {
   }
 }
 
-interface CompetitionRow {
+interface CompetitionRow extends VisibilityRow {
   id: string
   user_id: string
   date: string
@@ -166,6 +184,8 @@ interface CompetitionRow {
 
 export function toCompRow(c: Competition): CompetitionRow {
   return {
+    deleted: !!c.deleted,
+    visibility_at: c.visibilityAt ?? 0,
     id: c.id,
     user_id: SYNC_USER_ID,
     date: c.date, // verbatim yyyy-mm-dd — never routed through a JS Date
@@ -221,6 +241,7 @@ export function fromCompRow(r: unknown): Competition | null {
     date: o.date,
     createdAt,
     updatedAt,
+    ...readVisibility(o),
     title: typeof o.title === 'string' ? o.title : 'Competition',
     gi: o.gi === true,
     cardio: (CARDIO_RATINGS.includes(Number(o.cardio)) ? Number(o.cardio) : 0) as CardioRating,
@@ -311,7 +332,7 @@ export function fromStateRow(r: unknown): RemoteState | null {
 
 // ── Merge (last-write-wins) ──────────────────────────────────────────────────
 
-interface Mergeable {
+interface Mergeable extends Visibility {
   id: string
   date: string
   createdAt: number
@@ -336,11 +357,16 @@ function mergeById<T extends Mergeable>(
   const out = local.map((l) => {
     const r = remoteById.get(l.id)
     remoteById.delete(l.id)
-    if (r && (r.updatedAt > l.updatedAt || (r.updatedAt === l.updatedAt && (preferRemoteOnTie?.(l, r) ?? false)))) {
-      changed = true
-      return r
-    }
-    return l
+    if (!r) return l
+    const tied = r.updatedAt === l.updatedAt
+    const facts = r.updatedAt > l.updatedAt || (tied && preferRemoteOnTie?.(l, r)) ? r : l
+    // An offline edit may change the content, but only an explicit restore
+    // can make a deleted row visible again. The server breaks exact ties.
+    const visibility = (r.visibilityAt ?? 0) >= (l.visibilityAt ?? 0) ? r : l
+    if (facts === l && facts.visibilityAt === visibility.visibilityAt && !!facts.deleted === !!visibility.deleted) return l
+    changed = true
+    if (facts.visibilityAt === visibility.visibilityAt && !!facts.deleted === !!visibility.deleted) return facts
+    return { ...facts, deleted: visibility.deleted, visibilityAt: visibility.visibilityAt }
   })
   if (remoteById.size > 0) {
     changed = true
@@ -368,7 +394,7 @@ const recoversBreakdown = (l: Session, r: Session): boolean =>
   r.specific === l.specific && specBreakdownSum(r) > specBreakdownSum(l) && specBreakdownSum(r) <= r.specific
 
 export const mergeSessions = (local: Session[], remote: Session[]): Session[] =>
-  mergeById(local, remote, recoversBreakdown)
+  mergeById(local, remote, (l, r) => recoversBreakdown(l, r) || (!l.notes && !!r.notes && specBreakdownSum(r) >= specBreakdownSum(l)))
 export const mergeCompetitions = (local: Competition[], remote: Competition[]): Competition[] =>
   mergeById(local, remote)
 export const mergePromotions = (local: Promotion[], remote: Promotion[]): Promotion[] =>
