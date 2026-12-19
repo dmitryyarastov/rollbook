@@ -157,7 +157,19 @@ export interface Settings {
 
 export type StateClocks = Record<'focus' | 'tagList' | 'settings', number>
 
+export type JournalEntry = {
+  id: string
+  date: string
+  body: string
+  next: string
+} & (
+  | { kind: 'reflection'; challenge: string }
+  | { kind: 'feedback'; coach: string; tag: string; applied: boolean }
+)
+
 export interface AppData {
+  /** Device-local. Included in JSON backups only. */
+  journal?: JournalEntry[]
   sessions: Session[]
   competitions: Competition[]
   promotions: Promotion[]

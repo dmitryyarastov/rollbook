@@ -425,6 +425,68 @@ test('history search combines filters, updates summaries and never writes a snap
   assert.equal(await raw(key), original)
 })
 
+test('weekly journal and coaching feedback survive reload and JSON export without editing training', async t => {
+  const session = { id: 's', date: '2026-06-23', createdAt: 123456, title: 'Evening class',
+    gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: ['Kimura'], notes: 'Private drills' }
+  const { page, click, read, uploads } = await open(t, { [key]: JSON.stringify({ sessions: [session] }) })
+  async function journal() {
+    await click('Progress')
+    await click('Training')
+    await click('Journal')
+  }
+  const fill = (name, value) => page.getByLabel(name, { exact: true }).fill(value)
+  await journal()
+  await page.getByText(/3 rounds/).first().waitFor()
+  await click('Previous journal week')
+  await click('Reflect on this week')
+  await fill('What went well?', 'Sweeps')
+  await fill('Focus for next week', 'Frames')
+  await click('Save reflection')
+  await click('Edit reflection')
+  await fill('What was difficult?', 'Timing')
+  await click('Save reflection')
+  await click('Next journal week')
+  await page.getByText(/Last week’s focus.*Frames/).waitFor()
+  await click('Add coaching feedback')
+  await fill('Coach', 'José')
+  await fill('Technique', 'Half guard')
+  await fill('Feedback', 'Find the underhook')
+  await click('Save feedback')
+  const saved = await read()
+  assert.equal(saved.journal.length, 2)
+  assert.equal(saved.journal[1].date, '2026-06-15')
+  assert.equal(saved.journal[1].challenge, 'Timing')
+  assert.equal(saved.sessions[0].notes, session.notes)
+  await page.reload()
+  await journal()
+  await fill('Search journal', 'JOSE guard under')
+  const entries = page.locator('.journal article')
+  assert.equal(await entries.count(), 1)
+  await click('To try')
+  await click('Mark applied')
+  assert.equal(await entries.count(), 0)
+  await click('Feedback')
+  await page.getByText('Mark to try').waitFor()
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  await click('Home')
+  await page.locator('.backups summary').click()
+  const pending = page.waitForEvent('download')
+  await click('Export JSON')
+  const file = await pending
+  const chunks = []
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk)
+  const backup = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  assert.equal(backup.journal[0].applied, true)
+  assert.deepEqual(backup.sessions, saved.sessions)
+  await journal()
+  await click('Feedback')
+  page.once('dialog', dialog => dialog.accept())
+  await click('Delete')
+  assert.deepEqual((await read()).journal, [saved.journal[1]])
+  assert.deepEqual((await read()).sessions, saved.sessions)
+  assert.equal(uploads.length, 0)
+})
+
 test('training reports compare dates and download filtered CSV files without changing history', async t => {
   const session = { id: 's', date: '2026-06-23', createdAt: 123456, title: 'Evening class',
     gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: ['Kimura'], notes: 'Private drills', durationMin: 60, intensity: 4 }

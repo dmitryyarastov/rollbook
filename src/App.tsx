@@ -193,7 +193,9 @@ function Tracker({ initial }: { initial: Snapshot }) {
           <Log log={log} last={last} tagList={logTagList} onAddTag={addTag} today={todayIso} />
         )}
         {tab === 'tech' && <Techniques onWeeks={setWeeks} data={visible} todayIso={todayIso} onChangeFocus={setFocus} />}
-        {tab === 'progress' && <Progress initialPlanDay={planDay} onPlan={setPlan} onLogPlan={log.logPlan}
+        {tab === 'progress' && <Progress
+          onJournal={journal => update(current => ({ ...current, journal }))}
+          initialPlanDay={planDay} onPlan={setPlan} onLogPlan={log.logPlan}
           onGoals={setGoals} data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
       </main>
       {!failed && log.action && <div className="log-result" role="status">

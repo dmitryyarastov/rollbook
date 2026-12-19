@@ -105,6 +105,16 @@ There are no versioned migrations and no version bump planned — `normalize()` 
 
 `uid()` (src/store.ts): `crypto.randomUUID()` when available, else `base36(now)-base36(random)`. The remote `id` column is `text`, not `uuid`, so the fallback shape is legal remotely — keep it that way.
 
+## Local journal
+
+Optional top-level `journal` holds JournalEntry records with unique string IDs,
+local ISO dates, body and next action. One reflection per Monday adds a
+challenge. Feedback adds coach, tag and applied status. These records do not
+change training totals. Legacy snapshots omit the field. Decode validates
+entries before normalization. JSON restore keeps local IDs and reflection
+weeks, then adds missing entries. Local deletion does not create a tombstone,
+so importing an older backup can recover deleted notes.
+
 ## Entry corrections
 
 A content correction updates `updatedAt` and preserves `createdAt`. Delete and Restore write the separate `visibilityAt` clock. Stats use the active subset. See [sync.md](sync.md).
