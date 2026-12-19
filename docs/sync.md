@@ -58,6 +58,8 @@ Home, Techniques, Progress and the logging shortcuts.
 
 ## Preferences
 
+Optional `settings.planner` contains a list of dated slots and a map of Monday dates to weekly session targets. `readPlan` checks both imported and pulled values. Old histories may omit it. A planner edit queues only app_state and shares the settings clock with goals. Concurrent edits on different devices resolve at the settings level. The plan has no database table or foreign key to training logs.
+
 `preferences.ts` maintains three independent millisecond clocks inside
 the existing JSON state for focus, tagList and settings. Legacy snapshots
 inherit the original row timestamp for each field. Untouched defaults have

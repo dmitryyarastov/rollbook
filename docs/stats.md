@@ -48,6 +48,12 @@ Development counts one appearance per canonical tag per session and one per curr
 
 Competition results use visible events through today. Wins divide by all recorded matches including draws. Submission wins require a nonblank submission on a win and divide by wins. Points and signed differential average over matches. Missing denominators display a dash. Medals count placements per event and cardio omits unrated events. Repeated words count distinct event notes separately for each prompt, ignoring common words and showing up to six terms repeated across events.
 
+## Weekly planner
+
+The planner in `src/planning.ts` derives completion from visible sessions through today with a matching local date, time and format. Starts are unique within the plan. Removing or moving a log recalculates matching. Planned duration never contributes to recorded time, load, streaks, XP or goals.
+
+The weekly target counts all visible sessions in the selected Monday–Sunday window through today, whether scheduled or spontaneous. A Monday override of zero represents a rest week. The number still to schedule subtracts both completed sessions and unmatched plans dated today or later, floored at zero. Earlier unmatched dates remain available for backdated logging.
+
 ## Recurring goals
 
 Goal progress uses visible sessions through today, filtered by format. The current Monday week, calendar month or year includes earlier logs in the same period. The comparison covers the entire previous period under the same rule. Minutes exclude and flag unknown durations. Rounds combine free and positional sparring. A technique counts once per tagged session. Progress bars stop at 100% while totals can exceed the target. No progress counters are stored.

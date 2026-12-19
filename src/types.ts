@@ -115,7 +115,23 @@ export interface TrainingGoal {
   tag: string
 }
 
+export interface PlannedSession {
+  id: string
+  date: string
+  time: string
+  gi: boolean
+  durationMin: number
+  title: string
+}
+
+export interface TrainingPlan {
+  slots: PlannedSession[]
+  /** Local Monday to session count. Zero explicitly designates a rest week. */
+  targets: Record<string, number>
+}
+
 export interface Settings {
+  planner?: TrainingPlan
   trainingGoals?: TrainingGoal[]
   weeklyGoal: number
   showMilestones: boolean

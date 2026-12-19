@@ -19,7 +19,7 @@ import { editPreference } from './preferences'
 import { useSync } from './useSync'
 import { isPromotionDate, isValidRank } from './belts'
 import type { Rank } from './belts'
-import type { FocusGoal, GiFilter, Promotion, Tab } from './types'
+import type { FocusGoal, GiFilter, Promotion, Tab, TrainingPlan } from './types'
 
 declare global {
   interface Window {
@@ -64,6 +64,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
   const { progress, change, retrySync } = useSync(data, update, failed)
   const todayIso = useTodayIso()
   const [tab, setTab] = useState<Tab>('dash')
+  const [planDay, setPlanDay] = useState<string>()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [filter, setFilter] = useState<GiFilter>('All')
   const log = useLogbook(data, change, setTab)
@@ -123,11 +124,20 @@ function Tracker({ initial }: { initial: Snapshot }) {
     change((d) => ({ ...d, promotions: [...d.promotions, promotion] }))
   }
 
+  const setPlan = (planner: TrainingPlan) => {
+    const stamp = Date.now()
+    change(d => editPreference(d, 'settings', { ...d.settings, planner }, stamp))
+  }
+
   const setGoals: UpdateGoals = update => {
     const stamp = Date.now()
-    change(d => editPreference(d, 'settings', {
-      ...d.settings, trainingGoals: update(d.settings.trainingGoals ?? []),
-    }, stamp))
+    change(d => {
+      // Keep the same field order as the settings decoded from app_state.
+      const { planner, ...settings } = d.settings
+      return editPreference(d, 'settings', {
+        ...settings, trainingGoals: update(settings.trainingGoals ?? []), ...(planner && { planner }),
+      }, stamp)
+    })
   }
 
   const setFocus = (focus: FocusGoal) => {
@@ -152,6 +162,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
             backups={<Backups data={data} onRestore={backup => {
               change(current => restore(current, backup))
             }} />}
+            onPlanner={date => { setPlanDay(date); setTab('progress') }}
             onSeeAll={() => setTab('history')}
             onOpenSession={openSession}
             onChangeFocus={setFocus}
@@ -171,14 +182,15 @@ function Tracker({ initial }: { initial: Snapshot }) {
           <Log log={log} last={last} tagList={logTagList} onAddTag={addTag} today={todayIso} />
         )}
         {tab === 'tech' && <Techniques data={visible} todayIso={todayIso} onChangeFocus={setFocus} />}
-        {tab === 'progress' && <Progress onGoals={setGoals} data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
+        {tab === 'progress' && <Progress initialPlanDay={planDay} onPlan={setPlan} onLogPlan={log.logPlan}
+          onGoals={setGoals} data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
       </main>
       {!failed && log.action && <div className="log-result" role="status">
         <span>{log.action.message} on this device</span>
         <button onClick={log.undo}>Undo</button>
         <button aria-label="Dismiss" onClick={log.dismiss}>×</button>
       </div>}
-      <TabBar tab={tab} onPick={setTab} />
+      <TabBar tab={tab} onPick={next => { setPlanDay(undefined); setTab(next) }} />
     </div>
   )
 }

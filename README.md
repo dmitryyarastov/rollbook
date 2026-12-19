@@ -105,6 +105,16 @@ background requests or stored settings. See [calculation rules](docs/stats.md).
 
 Goals travel with settings in JSON backups and optional sync. No database migration is needed. Use the updated app on all devices before editing goals. Concurrent settings changes use the latest settings version as a whole.
 
+## Planning a training week
+
+Open **Progress → Planner**, use the Home shortcut or select a date in Calendar. Choose **Plan session** to set a class name, local date and time, Gi or No-Gi and duration. Repeat weekly for up to 12 dates. Each occurrence can be moved or removed independently. Calendar uses an outlined square for an unmatched plan.
+
+**Set target** changes the selected Monday–Sunday week only. The default follows the streak target. Zero marks a rest week. **Use default** clears an override. Recurring goals and streak rules stay unchanged.
+
+**Log session** opens a draft for today or a past date. Check the details and record actual training before saving. The class name stays in Planner. A visible session with the same date, start time and format marks a plan as logged. Sessions at different times still count toward the weekly total. Editing or removing a plan leaves all logs intact.
+
+Plans share settings sync and backups. Update each device before editing. Concurrent changes to settings use the latest settings version as a whole.
+
 ## Backup and recovery
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**

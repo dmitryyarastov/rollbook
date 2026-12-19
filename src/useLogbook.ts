@@ -7,7 +7,7 @@ import {
 import type { Target } from './logging'
 import { emptyData, uid } from './store'
 import type { HistoryEntry } from './stats'
-import type { AppData, CompForm, LogForm, LogMode, Tab } from './types'
+import type { AppData, CompForm, LogForm, LogMode, PlannedSession, Tab } from './types'
 import type { Update } from './syncRunner'
 import { validateHistory } from './validateHistory'
 
@@ -123,12 +123,12 @@ export function useLogbook(data: AppData, change: Update, navigate: (t: Tab) => 
     navigate('log')
   }
 
-  function useTemplate(source: LogForm) {
+  function startDraft(source: LogForm) {
     if (editor) return alert('Finish or cancel your edit first.')
     if (JSON.stringify(form) !== JSON.stringify({ ...blankSession, gi: form.gi, roundMin: form.roundMin }) &&
       !confirm('Replace the current training draft?')) return
     setAction(undefined)
-    setDraft(d => ({ ...d, mode: 'training', form: repeat(source) }))
+    setDraft(d => ({ ...d, mode: 'training', form: source }))
     navigate('log')
   }
 
@@ -161,7 +161,11 @@ export function useLogbook(data: AppData, change: Update, navigate: (t: Tab) => 
     patch: (p: Partial<LogForm>) => editFields(v => ({ form: { ...v.form, ...p } })),
     patchComp: (p: Partial<CompForm>) => editFields(v => ({ compForm: { ...v.compForm, ...p } })),
     switchMode: (m: LogMode) => setDraft(d => ({ ...d, mode: m })),
-    templates, useTemplate, saveTemplate,
+    templates, saveTemplate,
+    useTemplate: (source: LogForm) => startDraft(repeat(source)),
+    logPlan: (slot: PlannedSession) => startDraft({
+      ...blankSession, date: slot.date, when: slot.time, gi: slot.gi, durationMin: slot.durationMin,
+    }),
     removeTemplate: (name: string) => {
       if (confirm('Remove template “' + name + '”?')) setDraft(d => ({ ...d, templates: d.templates.filter(t => t.name !== name) }))
     },
