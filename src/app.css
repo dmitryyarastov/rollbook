@@ -624,6 +624,18 @@
   display: flex;
   gap: 7px;
 }
+.history-search { margin: 12px 0; overflow-wrap: anywhere; font-size: 14px; }
+.history-search .input { font-size: 16px; min-width: 0; min-height: 44px; }
+.search-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.history-search .analysis-line { min-height: 40px; }
+.history-search .chips--filters { margin-bottom: 0; }
+.history-search .report { margin-bottom: 6px; }
+.history-search .save-btn { margin-top: 6px; }
+.search-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
+.history-search .history-totals { padding: 0 14px; }
+.history-totals summary { color: var(--color-accent-300); cursor: pointer; padding: 13px 0; }
+.history-search .history-totals[open] { padding-bottom: 14px; }
+.history-totals summary + .report-row { margin-top: 0; }
 .chips--filters {
   flex-wrap: wrap;
   margin: 14px 0 16px;
