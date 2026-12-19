@@ -1,3 +1,4 @@
+import { readWeeks } from './techniquePlan'
 import { SYNC_USER_ID } from './config'
 import { readPlan } from './planning'
 import { readGoals } from './goals'
@@ -291,7 +292,8 @@ export function fromStateRow(r: unknown): RemoteState | null {
   const settings = (typeof s.settings === 'object' && s.settings !== null ? s.settings : {}) as Record<string, unknown>
   const goals = settings.trainingGoals === undefined ? undefined : readGoals(settings.trainingGoals)
   const planner = settings.planner === undefined ? undefined : readPlan(settings.planner)
-  if (goals === null || planner === null) return null
+  const weeks = settings.techniqueWeeks === undefined ? undefined : readWeeks(settings.techniqueWeeks)
+  if (goals === null || planner === null || weeks === null) return null
   return {
     focus: {
       title: typeof focus.title === 'string' ? focus.title : base.focus.title,
@@ -312,6 +314,7 @@ export function fromStateRow(r: unknown): RemoteState | null {
         typeof settings.showMilestones === 'boolean' ? settings.showMilestones : base.settings.showMilestones,
       ...(goals && { trainingGoals: goals }),
       ...(planner && { planner }),
+      ...(weeks && { techniqueWeeks: weeks }),
     },
     updatedAt,
     version: o.updated_at as string,
