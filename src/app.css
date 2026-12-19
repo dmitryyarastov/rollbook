@@ -1899,7 +1899,13 @@
 @media (max-width: 390px) {
   .progress-views button:nth-child(4) { font-size: 12px; }
 }
-.tech-views button { grid-column: span 3; }
+.practice-focus { font-size: 20px; line-height: 1.3; margin: 8px 0 12px; }
+.practice p { white-space: pre-wrap; }
+.practice .rep-day { display: grid; grid-template-columns: 1fr 100px; align-items: center; margin: 0; }
+.practice .rep-day input { margin: 4px 0; }
+@media (max-width: 390px) {
+  .tech-views button { font-size: 12px; }
+}
 .progress-views button {
   grid-column: span 2;
   text-align: center;

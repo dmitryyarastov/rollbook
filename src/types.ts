@@ -132,7 +132,23 @@ export interface TrainingPlan {
   targets: Record<string, number>
 }
 
+export interface DrillTarget {
+  tag: string
+  target: number
+  /** Actual repetitions by local calendar date. */
+  reps: Record<string, number>
+}
+
+export interface TechniqueWeek {
+  monday: string
+  focus: string
+  drills: DrillTarget[]
+  worked: string
+  next: string
+}
+
 export interface Settings {
+  techniqueWeeks?: TechniqueWeek[]
   planner?: TrainingPlan
   trainingGoals?: TrainingGoal[]
   weeklyGoal: number

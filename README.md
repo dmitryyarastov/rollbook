@@ -121,6 +121,16 @@ In **Progress → Planner**, review attendance for the selected week, the last 2
 
 **Reschedule** moves one upcoming session. For a missed date, it schedules a separate make-up and keeps the original miss visible. Review missed sessions to find earlier dates and their linked make-ups. Choosing an occupied start time leaves the plan unchanged. Removing a plan through Edit plan also removes that date from adherence calculations. The training log is independent.
 
+## Weekly technique practice
+
+Open **Techniques → Weekly plan**. Set a focus and choose one or more techniques from your tags. Each target is a number of repetitions for the Monday–Sunday week. The first technique is primary. **Use as Home focus** copies it and the focus title to the existing Home card for the current week. That card stays independent when the week changes.
+
+**Record reps** sets daily totals through today. Enter the corrected total to fix a day, or clear it to remove the count. Tagged session counts update from your log separately. Recording reps adds no sessions, rounds or XP.
+
+**Write review** saves what worked and what to try next. Navigate to an empty following week and choose **Copy last week’s targets** to reuse the focus and targets. Reps and reviews stay in their original week.
+
+Plans and reviews travel in settings with backups and optional sync. Use updated versions across devices. Simultaneous settings edits resolve as a whole using the latest settings clock.
+
 ## Backup and recovery
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**

@@ -60,6 +60,12 @@ A visible, exact local date/time/format match counts once per scheduled occurren
 
 Rescheduling a missed slot creates a new slot with an optional `makeupFor` original ID inside the existing planner settings. An original has at most one direct make-up, on a strictly later date. A missed make-up can have its own replacement. Each date counts independently. Removing the original detaches its make-up. Backdating, correcting or deleting a log recalculates the match without altering a plan.
 
+## Weekly technique practice
+
+`drillProgress` sums daily rep totals for each canonical technique through today. The weekly drill-day count is the union of dates with reps. Target completion is counted per technique, so extra reps cannot finish another target. Bars stop at 100% and totals remain uncapped. The comparison uses the same technique in the immediately preceding calendar week, with no comparison when that target was absent.
+
+Tagged sessions count once per technique per visible session within the selected week through today. Competitions, removed sessions and future logs are excluded. Reps do not generate sessions or affect XP, streaks, planner adherence or existing goals.
+
 ## Recurring goals
 
 Goal progress uses visible sessions through today, filtered by format. The current Monday week, calendar month or year includes earlier logs in the same period. The comparison covers the entire previous period under the same rule. Minutes exclude and flag unknown durations. Rounds combine free and positional sparring. A technique counts once per tagged session. Progress bars stop at 100% while totals can exceed the target. No progress counters are stored.

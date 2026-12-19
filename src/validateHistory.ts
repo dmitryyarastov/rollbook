@@ -1,3 +1,4 @@
+import { readWeeks } from './techniquePlan'
 import { readPlan } from './planning'
 import { MAX_POINTS, MAX_ROUNDS } from './limits'
 import { readGoals } from './goals'
@@ -59,6 +60,7 @@ export function validateHistory(d: AppData) {
   if (d.focus !== undefined) check(typeof d.focus.title === 'string' && typeof d.focus.tag === 'string')
   if (d.settings !== undefined) {
     check(typeof d.settings === 'object' && d.settings !== null && !Array.isArray(d.settings))
+    if (d.settings.techniqueWeeks !== undefined) check(readWeeks(d.settings.techniqueWeeks))
     if (d.settings.planner !== undefined) check(readPlan(d.settings.planner))
     if (d.settings.trainingGoals !== undefined) check(readGoals(d.settings.trainingGoals))
     check(d.settings.weeklyGoal === undefined || (count(d.settings.weeklyGoal) && d.settings.weeklyGoal > 0))

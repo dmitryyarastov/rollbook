@@ -19,7 +19,7 @@ import { editPreference } from './preferences'
 import { useSync } from './useSync'
 import { isPromotionDate, isValidRank } from './belts'
 import type { Rank } from './belts'
-import type { FocusGoal, GiFilter, Promotion, Tab, TrainingPlan } from './types'
+import type { FocusGoal, GiFilter, Promotion, Tab, TechniqueWeek, TrainingPlan } from './types'
 
 declare global {
   interface Window {
@@ -126,16 +126,24 @@ function Tracker({ initial }: { initial: Snapshot }) {
 
   const setPlan = (planner: TrainingPlan) => {
     const stamp = Date.now()
-    change(d => editPreference(d, 'settings', { ...d.settings, planner }, stamp))
+    change(d => {
+      const { techniqueWeeks, ...settings } = d.settings
+      return editPreference(d, 'settings', { ...settings, planner, ...(techniqueWeeks && { techniqueWeeks }) }, stamp)
+    })
+  }
+
+  const setWeeks = (techniqueWeeks: TechniqueWeek[]) => {
+    const stamp = Date.now()
+    change(d => editPreference(d, 'settings', { ...d.settings, techniqueWeeks }, stamp))
   }
 
   const setGoals: UpdateGoals = update => {
     const stamp = Date.now()
     change(d => {
       // Keep the same field order as the settings decoded from app_state.
-      const { planner, ...settings } = d.settings
+      const { planner, techniqueWeeks, ...settings } = d.settings
       return editPreference(d, 'settings', {
-        ...settings, trainingGoals: update(settings.trainingGoals ?? []), ...(planner && { planner }),
+        ...settings, trainingGoals: update(settings.trainingGoals ?? []), ...(planner && { planner }), ...(techniqueWeeks && { techniqueWeeks }),
       }, stamp)
     })
   }
@@ -181,7 +189,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
         {tab === 'log' && (
           <Log log={log} last={last} tagList={logTagList} onAddTag={addTag} today={todayIso} />
         )}
-        {tab === 'tech' && <Techniques data={visible} todayIso={todayIso} onChangeFocus={setFocus} />}
+        {tab === 'tech' && <Techniques onWeeks={setWeeks} data={visible} todayIso={todayIso} onChangeFocus={setFocus} />}
         {tab === 'progress' && <Progress initialPlanDay={planDay} onPlan={setPlan} onLogPlan={log.logPlan}
           onGoals={setGoals} data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
       </main>

@@ -1,20 +1,22 @@
 import { useMemo, useState } from 'react'
+import { WeeklyPractice } from '../components/WeeklyPractice'
 import { Development } from '../components/Development'
 import { FocusCard } from '../components/FocusCard'
 import { SkillTree } from '../components/SkillTree'
 import { groupTagsByCurriculum } from '../curriculum'
 import { focusProgress, tagCounts30d, withSessionTags } from '../stats'
 import { skillTree } from '../tree'
-import type { AppData, FocusGoal } from '../types'
+import type { AppData, FocusGoal, TechniqueWeek } from '../types'
 
 interface TechniquesProps {
   data: AppData
   todayIso: string
+  onWeeks: (weeks: TechniqueWeek[]) => void
   onChangeFocus: (focus: FocusGoal) => void
 }
 
-export function Techniques({ data, todayIso, onChangeFocus }: TechniquesProps) {
-  const [report, show] = useState(false)
+export function Techniques({ data, todayIso, onChangeFocus, onWeeks }: TechniquesProps) {
+  const [view, show] = useState('My game')
   const { top, max, byName, sections, tree } = useMemo(() => {
     const counts = tagCounts30d(data.sessions, todayIso)
     const top = counts.filter((c) => c.n > 0).slice(0, 6)
@@ -42,10 +44,11 @@ export function Techniques({ data, todayIso, onChangeFocus }: TechniquesProps) {
     <div className="screen">
       <h1 className="screen-title">Techniques</h1>
       <div className="progress-views tech-views" role="group" aria-label="Technique view">
-        <button aria-pressed={!report} onClick={() => show(false)}>My game</button>
-        <button aria-pressed={report} onClick={() => show(true)}>Development</button>
+        {['My game', 'Development', 'Weekly plan'].map(v =>
+          <button key={v} aria-pressed={view === v} onClick={() => show(v)}>{v}</button>)}
       </div>
-      {report ? <Development data={data} today={todayIso} /> : <>
+      {view === 'Weekly plan' ? <WeeklyPractice data={data} today={todayIso} onWeeks={onWeeks} onFocus={onChangeFocus} />
+        : view === 'Development' ? <Development data={data} today={todayIso} /> : <>
       <div className="screen-sub">What you've been working, last 30 days.</div>
 
       <FocusCard
