@@ -13,7 +13,7 @@ and what worked / what didn't. Training entries record free-sparring rounds
 and positional ("specific") rounds typed by the gym's 2+2-minute swap
 formats — closed guard, open guard, side control, mount, back control,
 turtle — plus round length and whole-session duration with 1–5 RPE for
-downstream training-load analysis.
+the training analytics in Progress.
 The character also carries a belt rank: Progress shows the current belt and
 stripes with a one-tap Promote button for the next stripe or belt, and a
 pencil to set any rank on any past date.
@@ -75,6 +75,26 @@ This adds session notes and two visibility columns to both history tables.
 No existing columns or rows are removed. New uploads require these columns.
 Refresh every device after deployment. Older clients can show deleted entries
 and include them in totals. See [sync details](docs/sync.md).
+
+## Training analytics
+
+**Progress → Training** shows the last 12 Monday-start weeks. Choose Load,
+Time or Rounds and select a bar to inspect that week. A week in progress
+compares against the same weekdays last week. The four-week benchmark uses
+the preceding four full weeks, including empty weeks.
+
+Select Week, Year or All time for whole-class time, average duration, session
+RPE, sparring share and Gi / No-Gi totals. Load sums class minutes × RPE.
+Missing measurements are marked. The original Overview mat-hours series
+remains unchanged.
+
+**Progress → Calendar** shows a month at a time. Select a date for logged
+classes, notes, results and competitions. Small counts mark multiple entries.
+The line above each date shows average session intensity. Empty dates mean
+no entry was logged. Competitions do not change training totals.
+
+Everything is computed on this device. Phase 4 adds no columns, migrations,
+background requests or stored settings. See [calculation rules](docs/stats.md).
 
 ## Backup and recovery
 

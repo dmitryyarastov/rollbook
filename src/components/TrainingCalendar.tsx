@@ -1,0 +1,86 @@
+import { CaretLeft, CaretRight, Trophy } from '@phosphor-icons/react'
+import { useMemo, useState } from 'react'
+import { fmtToday, monthFull, parseIso } from '../dates'
+import { calendarMonth, monthStart, timeLabel } from '../training'
+import type { AppData } from '../types'
+import { CompRow } from './CompRow'
+import { SessionRow } from './SessionRow'
+import { rpeStep } from './SplitBar'
+import { Breakdown } from './Training'
+
+const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+
+export function TrainingCalendar({ data, today }: { data: AppData; today: string }) {
+  const [choice, setChoice] = useState<string>()
+  const [expanded, setExpanded] = useState<string>()
+  const selected = choice && choice <= today ? choice : today
+  const month = monthStart(selected)
+  const date = parseIso(month)
+  const title = monthFull(date.getMonth()) + ' ' + date.getFullYear()
+  const { days, leading, events, activeDays, summary } = useMemo(
+    () => calendarMonth(data.sessions, data.competitions, month, today),
+    [data.sessions, data.competitions, month, today],
+  )
+  const day = days[parseIso(selected).getDate() - 1]
+  const pick = (iso?: string) => { setChoice(iso); setExpanded(undefined) }
+  const current = month === monthStart(today)
+
+  return <>
+    <section className="card card--lg analytics calendar">
+      <div className="calendar-heading">
+        <button aria-label="Previous month" onClick={() => pick(monthStart(month, -1))}><CaretLeft size={18} /></button>
+        <h2 aria-live="polite">{title}</h2>
+        <button aria-label="Next month" disabled={current} onClick={() => pick(monthStart(month, 1))}><CaretRight size={18} /></button>
+      </div>
+      <div className="analysis-line">
+        <span className="analysis-caption">{activeDays} training {activeDays === 1 ? 'day' : 'days'} · {events} {events === 1 ? 'event' : 'events'}</span>
+        <button className="calendar-today" onClick={() => pick()}>Today</button>
+      </div>
+      <div className="calendar-grid" role="group" aria-label={title}>
+        {weekdays.map(d => <span className="calendar-weekday" key={d}>{d}</span>)}
+        {days.map((d, i) => {
+          const labels = [d.gi && 'Gi', d.noGi && 'No-Gi', d.competition && 'Competition',
+            d.avgRpe !== null && 'Average RPE ' + d.avgRpe.toFixed(1)].filter(Boolean)
+          const label = d.date + ', ' + (d.date > today ? 'future' : d.entries.length
+            ? d.entries.length + (d.entries.length === 1 ? ' entry, ' : ' entries, ') + labels.join(', ') : 'nothing logged')
+          return <button key={d.date} className="calendar-date" style={i === 0 ? { gridColumnStart: leading + 1 } : undefined}
+            aria-label={label} aria-pressed={d.date === selected} aria-current={d.date === today ? 'date' : undefined}
+            disabled={d.date > today} onClick={() => pick(d.date)}>
+            {d.avgRpe !== null && <span className={'calendar-rpe bar-heat--rpe' + rpeStep(d.avgRpe)} />}
+            {i + 1}
+            {d.entries.length > 1 && <small>{d.entries.length}</small>}
+            <span className="calendar-marks" aria-hidden="true">
+              {d.gi && <span className="calendar-gi" />}
+              {d.noGi && <span className="calendar-nogi" />}
+              {d.competition && <Trophy size={11} weight="fill" />}
+            </span>
+          </button>
+        })}
+      </div>
+      <div className="calendar-legend">
+        <span><i className="calendar-gi" />Gi</span>
+        <span><i className="calendar-nogi" />No-Gi</span>
+        <span><Trophy size={13} />Competition</span>
+        <span><i className="bar-swatch bar-swatch--heat" />RPE</span>
+      </div>
+    </section>
+    <div className="section-label label-row">{fmtToday(selected)} · {selected.slice(0, 4)}</div>
+    <div className="slist" aria-live="polite">
+      {day.sessions > 0 && <div className="analysis-caption">
+        {timeLabel(day.minutes)} training · {day.rounds} rounds · Load {day.load ?? '—'}
+        {day.avgRpe !== null && ' · RPE ' + day.avgRpe.toFixed(1)}
+        {day.measured < day.sessions && ' · Incomplete data'}
+      </div>}
+      {!day.entries.length && <div className="analysis-caption">No entries logged for this day.</div>}
+      {day.entries.map(e => {
+        const key = e.kind + ':' + e.item.id
+        const props = { expanded: expanded === key, onClick: () => setExpanded(expanded === key ? undefined : key) }
+        return e.kind === 'session'
+          ? <SessionRow key={key} session={e.item} {...props} />
+          : <CompRow key={key} comp={e.item} {...props} />
+      })}
+    </div>
+    <div className="section-label label-row">{title} · Training</div>
+    <section className="card card--lg analytics"><Breakdown t={summary} /></section>
+  </>
+}
