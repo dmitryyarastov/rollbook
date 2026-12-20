@@ -425,6 +425,65 @@ test('history search combines filters, updates summaries and never writes a snap
   assert.equal(await raw(key), original)
 })
 
+test('recovery compares load and preserves training through edits, reload and JSON recovery', async t => {
+  const session = { id: 's', date: '2026-06-23', createdAt: 123456, title: 'Evening class',
+    gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: [], durationMin: 60, intensity: 4 }
+  const { page, click, read } = await open(t, { [key]: JSON.stringify({
+    sessions: [session, { ...session, id: 'b', date: '2026-06-16', durationMin: 30 }],
+  }) })
+  async function recovery() {
+    await click('Progress')
+    await click('Training')
+    await click('Recovery')
+  }
+  await recovery()
+  await page.getByText('+120', { exact: true }).waitFor()
+  await click('Add check-in')
+  await click('Sleep quality 4')
+  await click('Energy 5')
+  assert.ok(await page.getByRole('button', { name: 'Save check-in' }).isDisabled())
+  await click('Soreness 2')
+  await page.getByLabel('Recovery notes').fill('Rest day')
+  await click('Save check-in')
+  const saved = await read()
+  assert.equal(saved.recovery[0].date, '2026-06-24')
+  assert.equal(saved.sessions.length, 2)
+  await page.reload()
+  await recovery()
+  await page.getByText('Rest day', { exact: true }).waitFor()
+  await click('Edit check-in')
+  await click('Energy 3')
+  await click('Save check-in')
+  const edited = await read()
+  assert.equal(edited.recovery.length, 1)
+  assert.equal(edited.recovery[0].energy, 3)
+  assert.deepEqual(edited.sessions, saved.sessions)
+  await page.getByLabel('Check-in date').fill('2026-06-25')
+  assert.ok(await page.getByRole('button', { name: 'Add check-in' }).isDisabled())
+  await page.getByLabel('Saved check-ins').selectOption('2026-06-24')
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  await click('Home')
+  await page.locator('.backups summary').click()
+  const pending = page.waitForEvent('download')
+  await click('Export JSON')
+  const file = await pending
+  const chunks = []
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk)
+  await recovery()
+  page.once('dialog', dialog => dialog.accept())
+  await click('Delete check-in')
+  assert.deepEqual((await read()).recovery, [])
+  await click('Home')
+  await page.locator('.backups summary').click()
+  await page.locator('.backups input[type=file]').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json', buffer: Buffer.concat(chunks),
+  })
+  await page.getByText(/Recovery check-ins: 1/).waitFor()
+  await click('Confirm restore')
+  assert.deepEqual((await read()).recovery, edited.recovery)
+  assert.deepEqual((await read()).sessions, saved.sessions)
+})
+
 test('competition prep persists independently of results and restores from JSON', async t => {
   const { page, click, read } = await open(t)
   await click('Log')

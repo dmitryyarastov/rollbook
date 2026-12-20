@@ -160,6 +160,20 @@ a plan leaves logged results alone. Log the competition separately after it ends
 Plans stay in this browser. Use **Home → Backup & recovery → Export JSON**
 before changing devices or clearing site data. Keep this file private.
 
+## Consistency, workload and recovery
+
+Go to **Progress → Training → Recovery**. Choose today or an earlier date,
+then rate sleep quality, energy and soreness from 1 to 5. Higher soreness
+means more soreness. Add optional notes and use **Saved check-ins** to revisit
+a day. Check-ins stay in this browser. Export JSON on Home before clearing
+site data or changing devices.
+
+The eight completed weeks show session counts against your current weekly
+goal. This week is separate. Compare the last seven days through today with
+the preceding seven days. Load sums minutes × intensity. Any missing
+measurement hides that period's load and the change. Ratings average only
+days you recorded. The table shows how many check-ins and sessions contributed.
+
 ## Training journal
 
 Open **Progress → Training → Journal**. Choose a Monday–Sunday week to
@@ -179,7 +193,7 @@ missing entries and keeps your local reflection if both copies cover the same we
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**
 to keep a private copy outside the browser. It contains your complete log,
-including competition notes, the journal and event plans in plain text. Clearing site data removes local recovery copies.
+including competition notes, the journal, event plans and recovery check-ins in plain text. Clearing site data removes local recovery copies.
 
 To restore, select your own JSON file or **Review previous save**, inspect
 the counts and confirm. Rollbook adds missing records by ID. Existing records

@@ -105,6 +105,15 @@ There are no versioned migrations and no version bump planned — `normalize()` 
 
 `uid()` (src/store.ts): `crypto.randomUUID()` when available, else `base36(now)-base36(random)`. The remote `id` column is `text`, not `uuid`, so the fallback shape is legal remotely — keep it that way.
 
+## Daily recovery
+
+Optional top-level `recovery` stores RecoveryEntry rows keyed by local calendar
+date. Sleep quality, energy and soreness are integer ratings from 1 to 5.
+Notes are strings. Validation rejects malformed records and duplicate days.
+JSON restore adds missing dates and keeps the local version of a shared date.
+Importing an older backup can recover deleted check-ins. These entries do
+not count as workouts.
+
 ## Competition preparation
 
 The optional top-level `eventPlans` array contains local EventPlan records.

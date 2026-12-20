@@ -45,6 +45,7 @@ const nonEmpty = (list: string[]): string[] | null => (list.length > 0 ? list : 
 export function normalize(parsed: Partial<AppData>): AppData {
   const base = emptyData()
   return {
+    ...(parsed.recovery !== undefined && { recovery: parsed.recovery }),
     ...(parsed.eventPlans !== undefined && { eventPlans: parsed.eventPlans }),
     ...(parsed.journal !== undefined && { journal: parsed.journal }),
     // Pre-sync data lacks updatedAt: default it to createdAt.

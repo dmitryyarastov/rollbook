@@ -26,6 +26,7 @@ interface ProgressProps extends PlanActions {
   initialPlanDay?: string
   data: AppData
   todayIso: string
+  onRecovery: (entries: NonNullable<AppData['recovery']>) => void
   onPlans: (plans: NonNullable<AppData['eventPlans']>) => void
   onJournal: (entries: NonNullable<AppData['journal']>) => void
   onGoals: UpdateGoals
@@ -47,6 +48,7 @@ export function Progress(props: ProgressProps) {
       </div>
       {view === 'Overview' && <Overview {...props} />}
       {view === 'Training' && <Training journal={props.data.journal ?? []} onJournal={props.onJournal}
+        recovery={props.data.recovery ?? []} goal={props.data.settings.weeklyGoal} onRecovery={props.onRecovery}
         sessions={props.data.sessions} today={props.todayIso} />}
       {view === 'Competition' && <CompetitionView plans={props.data.eventPlans ?? []} onPlans={props.onPlans}
         rows={props.data.competitions} today={props.todayIso} />}
