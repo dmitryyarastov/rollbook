@@ -1856,6 +1856,18 @@
 .backups {
   margin-top: 20px;
 }
+.backup-health, .backup-preview { margin-top: 10px; overflow-wrap: anywhere; }
+.backup-health p, .backup-preview p { margin: 8px 0; }
+.backup-health .analysis-line { margin: 6px 0; }
+.backups strong { font-weight: 500; color: var(--color-accent-300); }
+.backups .training-split { table-layout: fixed; font-size: 13px; }
+.backups .training-split th:first-child { width: 34%; }
+.backups .training-split tbody tr:last-child { color: var(--color-text); }
+.backup-details { font-size: 13px; }
+.backup-details > div { padding: 8px 0; border-top: 1px solid var(--color-divider); }
+.backups .backup-confirm { border-color: var(--color-accent); color: var(--color-accent-300); }
+.backups button:disabled { opacity: 0.55; cursor: default; }
+.backups [role="status"]:not(:empty) { margin-top: 10px; }
 .backups summary {
   cursor: pointer;
   color: var(--color-accent-300);

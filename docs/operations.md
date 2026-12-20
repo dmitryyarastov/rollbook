@@ -459,16 +459,16 @@ database is a replica.** If the Supabase project is lost, corrupted, or wiped:
    missing sections (partial) — via the SQL editor or MCP `apply_migration`.
 2. Update `SUPABASE_URL` / `SUPABASE_ANON_KEY` in `src/config.ts` if the project
    changed, and deploy.
-3. Open the app on any device holding the local copy. The launch cycle
-   (`src/useSync.ts` — `useSync`: pull → merge → push) blind-upserts every non-demo
-   session, competition, and rank event plus the state blob (pushed only when `stateUpdatedAt > 0`) —
-   the DB is fully rebuilt by that one push. No import tooling exists or is needed.
+3. Open the app on the device holding the local copy. A sync cycle pulls,
+   merges and sends missing eligible records. Preferences require a positive
+   state revision. Verify the counts and sync status before retiring that copy.
 
-The inverse also holds: a fresh device with empty localStorage rebuilds itself from the
-DB on first pull. The only unrecoverable scenario is losing every device's localStorage
-*and* the database simultaneously — there is no third copy, so if that risk ever
-matters, an occasional owner-run curl dump of the four tables to a file is the cheap
-insurance.
+On a fresh device the first pull can recover synced records. Journals,
+competition plans and recovery check-ins require a local copy or JSON export.
+Use **Home → Backup & recovery** to inspect a trusted file, review additions
+and conflicts and confirm the restore. A checksum verifies file consistency
+only. Keep the downloaded copy private and verify that you can reopen it.
+If startup fails, preserve the original bytes before attempting recovery.
 
 ## Operational coupling table
 

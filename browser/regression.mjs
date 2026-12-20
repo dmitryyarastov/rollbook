@@ -425,6 +425,84 @@ test('history search combines filters, updates summaries and never writes a snap
   assert.equal(await raw(key), original)
 })
 
+test('backup health, verification and additive restore keep local conflicts and pending work', async t => {
+  const session = { id: 's', date: '2026-06-23', createdAt: 123456, title: 'Evening class',
+    gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: [], durationMin: 60, intensity: 4 }
+  const check = { date: '2026-06-23', sleep: 3, energy: 4, soreness: 2, note: 'Local notes' }
+  const original = JSON.stringify({ sessions: [session], recovery: [check], settings: { weeklyGoal: 3 } })
+  const previous = JSON.stringify({ sessions: [session, { ...session, id: 'extra', date: '2026-06-19' }],
+    recovery: [{ ...check, energy: 2 }], settings: { weeklyGoal: 4 } })
+  const { page, click, raw, read } = await open(t, { [key]: original, [key + ':previous']: previous })
+  await page.locator('.backups summary').click()
+  await page.getByText('No JSON export recorded in this browser.').waitFor()
+  const pending = page.waitForEvent('download')
+  await click('Export JSON')
+  const file = await pending
+  const chunks = []
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk)
+  const exported = Buffer.concat(chunks).toString('utf8')
+  await page.getByText('History matches that export.').waitFor()
+  assert.equal(await raw(key), original)
+  assert.equal(await raw(key + ':previous'), previous)
+  const select = text => page.locator('.backups input[type=file]').setInputFiles({
+    name: 'example.json', mimeType: 'application/json', buffer: Buffer.from(text),
+  })
+  await select(exported)
+  await page.getByText(/Checksum verified/).waitFor()
+  await page.getByText(/Nothing to add/).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Confirm restore' }).count(), 0)
+  await click('Close preview')
+  await select(exported.replace('Evening class', 'Edited class'))
+  await page.getByText(/Checksum mismatch/).waitFor()
+  await select(JSON.stringify({ sessions: [session, session] }))
+  await page.getByText(/Duplicate ID in sessions/).waitFor()
+  assert.equal(await page.locator('.backup-preview').count(), 0)
+  await click('Review previous save')
+  await page.getByText(/No checksum in this copy/).waitFor()
+  const counts = name => page.locator('.backup-preview tr').filter({ hasText: name }).locator('td').allTextContents()
+  assert.deepEqual(await counts('Sessions'), ['1', '1', '0'])
+  assert.deepEqual(await counts('Check-ins'), ['0', '0', '1'])
+  await page.locator('.backup-details summary').click()
+  await page.getByText('2026-06-19 · Evening class · Add').waitFor()
+  await page.getByText('2026-06-23 · Recovery check-in · Keep local').waitFor()
+  assert.doesNotMatch(await page.locator('.backup-details').innerText(), /Local notes/)
+  await click('Cancel')
+  assert.equal(await raw(key), original)
+  assert.equal(await raw(key + ':previous'), previous)
+  await click('Review previous save')
+  await click('Confirm restore')
+  await page.getByText('History changed since that export.').waitFor()
+  const merged = await read()
+  assert.deepEqual(merged.sessions.map(r => r.id), ['s', 'extra'])
+  assert.deepEqual(merged.recovery, [check])
+  assert.equal(merged.settings.weeklyGoal, 3)
+  assert.equal(await raw(key + ':previous'), original)
+  await page.reload()
+  await page.locator('.backups summary').click()
+  await page.getByText('History changed since that export.').waitFor()
+})
+
+test('an unreadable fallback and a concurrent edit never replace current history', async t => {
+  const original = JSON.stringify({ sessions: [] })
+  const { page, raw, click } = await open(t, { [key]: original, [key + ':previous']: '{broken' })
+  await page.locator('.backups summary').click()
+  await page.getByText('Unreadable', { exact: true }).waitFor()
+  await click('Review previous save')
+  await page.getByText(/Invalid JSON/).waitFor()
+  assert.equal(await raw(key), original)
+  const incoming = JSON.stringify({ sessions: [], settings: { weeklyGoal: 4 } })
+  await page.locator('.backups input[type=file]').setInputFiles({
+    name: 'legacy.json', mimeType: 'application/json', buffer: Buffer.from(incoming),
+  })
+  await page.getByText(/Backup contains/).waitFor()
+  const other = JSON.stringify({ sessions: [], settings: { weeklyGoal: 5 } })
+  await page.evaluate(([name, text]) => localStorage.setItem(name, text), [key, other])
+  await click('Confirm restore')
+  await page.getByText(/Storage changed or is unavailable/).waitFor()
+  assert.equal(await raw(key), other)
+  assert.equal(await raw(key + ':previous'), '{broken')
+})
+
 test('unified calendar keeps plans, results and recovery distinct in both layouts without writing', async t => {
   const date = '2026-06-24'
   const session = { id: 'gi', date, time: '10:00', createdAt: 123456, title: 'Morning class',
@@ -718,4 +796,31 @@ test('training reports compare dates and download filtered CSV files without cha
   await page.getByLabel('Include session notes').check()
   assert.match(await download('Export sessions CSV'), /Private drills/)
   assert.equal(await raw(key), original)
+})
+
+test('a sync pull during restore requires another review and preserves the incoming session', async t => {
+  const session = { id: 'same', date: '2026-06-23', createdAt: 123456, title: 'Backup class',
+    gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: [] }
+  const { page, click, read, uploads } = await open(t, {}, true)
+  await page.route(/\/rest\/v1\/sessions\?/, route => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    json: [{ id: session.id, date: session.date, title: 'Synced class', gi: true, rolls: 1,
+      round_min: 5, tags: [], created_at: '2026-06-23T12:00:00Z', updated_at: '2026-06-23T12:01:00Z' }],
+  }))
+  await page.locator('.backups summary').click()
+  await page.locator('.backups input[type=file]').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ sessions: [session] })),
+  })
+  await page.getByRole('button', { name: 'Confirm restore' }).waitFor()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { value: true })
+    window.dispatchEvent(new Event('online'))
+  })
+  await page.getByText(/Local history changed/).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Confirm restore' }).count(), 0)
+  await click('Review updated preview')
+  await page.getByText(/Nothing to add/).waitFor()
+  await click('Close preview')
+  assert.equal((await read()).sessions[0].title, 'Synced class')
+  assert.equal(uploads.length, 0)
 })
