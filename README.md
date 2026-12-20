@@ -103,10 +103,20 @@ RPE, sparring share and Gi / No-Gi totals. Load sums class minutes × RPE.
 Missing measurements are marked. The original Overview mat-hours series
 remains unchanged.
 
-**Progress → Calendar** shows a month at a time. Select a date for logged
-classes, notes, results and competitions. Small counts mark multiple entries.
-The line above each date shows average session intensity. Empty dates mean
-no entry was logged. Competitions do not change training totals.
+**Progress → Calendar** brings sessions, training plans, competitions and
+recovery together. Choose **Month** for the grid or **Agenda** for a list of
+dates with activity. The filter applies to both views. **Today** returns to
+the current date in the grid. Select a date or expand an agenda row to see
+session details, scheduled classes, make-ups, results and check-ins.
+
+Dots show Gi and No-Gi, the line shows average RPE, and small counts mark
+multiple logged entries. An outlined trophy marks an event plan, a filled
+trophy marks a result, and a heart marks a recovery check-in. Expand a plan
+for tactics and checklist progress. Recovery notes stay collapsed until opened.
+
+The calendar reads existing records. Plans never add attendance, and only
+logged sessions affect training totals. Local event plans and check-ins
+appear in the browser where you saved or restored them.
 
 Everything is computed on this device. Phase 4 adds no columns, migrations,
 background requests or stored settings. See [calculation rules](docs/stats.md).

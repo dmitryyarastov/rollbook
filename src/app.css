@@ -2069,6 +2069,21 @@ p.analysis-caption { margin: 10px 0 0; }
 
 /* ── Training calendar ── */
 .calendar { margin-top: 18px; padding: 12px; }
+.calendar .input { margin-top: 10px; min-height: 44px; font-size: 16px; }
+.calendar .chip { min-height: 44px; }
+.calendar .calendar-heading { flex-wrap: nowrap; gap: 2px; }
+.calendar-totals { margin: 12px 0; }
+.calendar-heart { color: var(--color-accent-300); }
+.calendar-agenda > details { border-top: 1px solid var(--color-divider); }
+.calendar-agenda .calendar-details { margin-bottom: 12px; }
+.calendar-card, .calendar-agenda { font-size: 14px; overflow-wrap: anywhere; }
+.calendar-card { padding: 12px; }
+.calendar-card .kicker { margin-bottom: 6px; }
+.calendar-card p { white-space: pre-line; margin: 8px 0 0; }
+.calendar-card summary, .calendar-agenda summary { cursor: pointer; min-height: 44px; }
+.calendar-agenda > details > summary { padding: 12px 0; }
+.calendar-card summary span + span, .calendar-agenda summary .analysis-caption { display: block; margin-top: 4px; }
+.calendar-card div + details summary { padding-top: 12px; color: var(--color-accent-300); }
 .calendar-heading h2 { font-size: 17px; font-weight: 500; margin: 0; }
 .calendar-heading button, .calendar-today {
   min-height: 44px;
@@ -2090,11 +2105,11 @@ p.analysis-caption { margin: 10px 0 0; }
   align-items: center;
   justify-content: center;
   position: relative;
-  min-height: 48px;
+  min-height: 54px;
   font-size: 14px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  padding-top: 4px;
+  padding: 6px 0 2px;
 }
 .calendar-date[aria-current] { color: var(--color-accent-300); text-decoration: underline; }
 .calendar-date[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-900); }
@@ -2106,7 +2121,7 @@ p.analysis-caption { margin: 10px 0 0; }
   justify-content: center;
   gap: 4px;
 }
-.calendar-marks { height: 12px; gap: 2px; }
+.calendar-marks { height: 12px; gap: 1px; }
 .calendar-gi, .calendar-nogi { width: 6px; height: 6px; border-radius: 50%; }
 .calendar-gi { background: var(--color-accent-400); }
 .calendar-nogi { border: 1px solid var(--color-neutral-200); }

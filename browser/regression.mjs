@@ -425,6 +425,73 @@ test('history search combines filters, updates summaries and never writes a snap
   assert.equal(await raw(key), original)
 })
 
+test('unified calendar keeps plans, results and recovery distinct in both layouts without writing', async t => {
+  const date = '2026-06-24'
+  const session = { id: 'gi', date, time: '10:00', createdAt: 123456, title: 'Morning class',
+    gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: [], durationMin: 60, intensity: 4 }
+  const slot = { id: 'class', date, time: '10:00', gi: true, durationMin: 60, title: 'Guard passing' }
+  const competition = { id: 'result', date, createdAt: 12345, updatedAt: 12345, title: 'Open result',
+    gi: true, cardio: 0, workedWell: 'Frames', didntWork: '', matches: [] }
+  const plan = { id: 'event', date, name: 'Summer Open', location: 'West Arena', division: 'Gi',
+    opening: 'Inside grip', top: '', bottom: '', fallback: '', checklist: [{ label: 'Pack belt', done: true }] }
+  const check = { date, sleep: 4, energy: 3, soreness: 2, note: 'Private recovery note' }
+  const data = {
+    sessions: [session, { ...session, id: 'nogi', time: '15:00', gi: false, title: 'Open mat' }],
+    competitions: [competition],
+    settings: { planner: { slots: [slot, { ...slot, id: 'miss', date: '2026-06-23' },
+      { ...slot, id: 'makeup', time: '19:00', makeupFor: 'miss', title: 'Make-up class' }], targets: {} } },
+    recovery: [check, { ...check, date: '2026-06-22' }],
+    eventPlans: [plan, { ...plan, id: 'next', name: 'July Open', date: '2026-07-02' }],
+  }
+  const original = JSON.stringify(data)
+  const { page, click, raw } = await open(t, { [key]: original })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await click('Progress')
+  await click('Calendar')
+  const filter = page.getByLabel('Calendar filter')
+  const selected = page.locator('.calendar-date[aria-pressed="true"]')
+  const label = await selected.getAttribute('aria-label')
+  for (const text of ['Gi', 'No-Gi', 'competition result', 'event plan', 'scheduled', 'Recovery check-in']) {
+    assert.ok(label.includes(text))
+  }
+  assert.equal(await page.locator('.calendar-details .srow').count(), 3)
+  await page.getByText('Make-up for Jun 23').waitFor()
+  await page.getByText('1 / 1 tasks complete', { exact: false }).waitFor()
+  await page.getByText('Summer Open', { exact: true }).click()
+  await page.getByText('Opening · Inside grip').waitFor()
+  await page.getByText('Recovery notes', { exact: true }).click()
+  await page.getByText('Private recovery note').waitFor()
+  assert.equal(await page.locator('.training-split tbody tr:last-child td').first().innerText(), '2')
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  await filter.selectOption({ label: 'Sessions' })
+  assert.equal(await page.locator('.calendar-details .srow').count(), 2)
+  assert.equal(await page.locator('.calendar-details .calendar-card').count(), 0)
+  await filter.selectOption({ label: 'Training plans' })
+  assert.match(await selected.getAttribute('aria-label'), /logged as planned/)
+  await page.locator('[aria-label^="2026-06-23"]').click()
+  await page.getByText(/Make-up on Jun 24/).waitFor()
+  await filter.selectOption({ label: 'Recovery' })
+  await click('Agenda')
+  assert.equal(await page.locator('.calendar-agenda > details').count(), 2)
+  await page.locator('.calendar-agenda > details > summary').first().click()
+  await page.getByText('Sleep 4').first().waitFor()
+  await click('Next month')
+  await page.getByText('No matching activity this month.').waitFor()
+  await filter.selectOption({ label: 'Competitions' })
+  await page.locator('.calendar-agenda > details > summary').click()
+  await page.getByText('July Open', { exact: true }).waitFor()
+  await page.getByText(/8 days to go/).waitFor()
+  await click('Month')
+  await page.locator('[aria-label^="2026-07-02"]').click()
+  assert.equal(await page.locator('.calendar-details .srow').count(), 0)
+  await click('Today')
+  assert.equal(await page.locator('.calendar-details .srow').count(), 1)
+  assert.equal(await page.locator('.training-split').count(), 0)
+  await filter.selectOption({ label: 'All activity' })
+  assert.equal(await page.locator('.calendar-details .srow').count(), 3)
+  assert.equal(await raw(key), original)
+})
+
 test('recovery compares load and preserves training through edits, reload and JSON recovery', async t => {
   const session = { id: 's', date: '2026-06-23', createdAt: 123456, title: 'Evening class',
     gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: [], durationMin: 60, intensity: 4 }

@@ -51,10 +51,17 @@ calendar accepts competitions, for display and event counts.
   Withhold the baseline if those four weeks lack required measurements.
 - **Calendar** uses local month boundaries, Monday-first alignment and one
   active training day per distinct date. Day details reuse history rows.
-  Calendar markers indicate Gi, No-Gi, competition, average RPE and multiple
-  entries. A competition-only day does not count as a training day.
+  The grid and agenda share `calendarAgenda` in `src/calendarAgenda.ts`.
+  Session and competition rows exclude deleted and future records. Only
+  sessions count towards training days, rounds, load and average RPE.
+  The small count includes logged sessions and results, never plans or check-ins.
+  Planner matching always uses the full active log, even in Training plans
+  mode. Logged, missed and scheduled counts refer to slots. Make-up dates
+  remain linked across month boundaries. Event plans include future dates
+  and stay separate from results even on the same day. Recovery includes
+  check-ins through today. Filters and navigation are transient.
 
-Tests are in `src/training.test.ts`.
+Tests are in `src/training.test.ts` and `src/calendarAgenda.test.ts`.
 
 ## Technique development and competition
 
