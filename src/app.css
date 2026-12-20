@@ -631,6 +631,15 @@
 .history-search .chips--filters { margin-bottom: 0; }
 .history-search .report { margin-bottom: 6px; }
 .history-search .save-btn { margin-top: 6px; }
+.journal .calendar-heading { flex-wrap: nowrap; gap: 2px; }
+.journal .calendar-heading h2 { text-align: center; font-size: 15px; }
+.journal .calendar-heading button:disabled { opacity: .35; }
+.journal .chips { flex-wrap: wrap; }
+.journal .chip { min-height: 44px; padding-inline: 10px; }
+.journal p { margin: 10px 0; white-space: pre-line; }
+.journal .analysis-line { flex-wrap: wrap; }
+.journal .kicker { margin-bottom: 8px; }
+.journal .save-btn { margin-top: 10px; }
 .training-views { margin-top: 16px; }
 .training-views .chip { flex: 1; min-height: 44px; text-align: center; }
 .report-export label { display: flex; gap: 8px; align-items: center; min-height: 44px; }

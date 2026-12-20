@@ -145,15 +145,30 @@ Open **Techniques → Weekly plan**. Set a focus and choose one or more techniqu
 
 Plans and reviews travel in settings with backups and optional sync. Use updated versions across devices. Simultaneous settings edits resolve as a whole using the latest settings clock.
 
+## Training journal
+
+Open **Progress → Training → Journal**. Choose a Monday–Sunday week to
+review session and round totals, record wins and challenges, and set a focus
+that appears the following week. Edit the same reflection as the week unfolds.
+
+Add dated coaching feedback with a coach, technique and next step. Use **To try**
+to find outstanding advice and **Mark applied** after practice. Search combines
+words across fields and ignores case and accents. Clear **Selected week only**
+to look across weeks.
+
+Journal entries stay in this browser. Export JSON before changing devices,
+clearing site data or using an older app version. Restoring a backup adds
+missing entries and keeps your local reflection if both copies cover the same week.
+
 ## Backup and recovery
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**
 to keep a private copy outside the browser. It contains your complete log,
-including competition notes. Clearing site data removes local recovery copies.
+including competition notes and the journal in plain text. Clearing site data removes local recovery copies.
 
 To restore, select your own JSON file or **Review previous save**, inspect
 the counts and confirm. Rollbook adds missing records by ID. Existing records
-win, and preferences restore only on a fresh device. Restored records can sync.
+win, and preferences restore only on a fresh device. Restored training records can sync.
 The previous save is a single rolling copy, so export before experimenting.
 
 If a save fails, export before closing the app. Check storage space and other

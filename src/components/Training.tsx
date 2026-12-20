@@ -1,3 +1,4 @@
+import { TrainingJournal, type JournalProps } from './TrainingJournal'
 import { useMemo, useState } from 'react'
 import { addDays, fmtShort, mondayOf } from '../dates'
 import { comparison, complete, timeLabel, trainingSummary, trainingWeeks } from '../training'
@@ -57,14 +58,15 @@ export function Breakdown({ t }: { t: Summary }) {
 
 interface TrainingProps { sessions: Session[]; today: string }
 
-export function Training(props: TrainingProps) {
-  const [reports, show] = useState(false)
+export function Training(props: TrainingProps & JournalProps) {
+  const [view, show] = useState('Trends')
   return <>
     <div className="chips training-views" role="group" aria-label="Training view">
-      <Chip on={!reports} onClick={() => show(false)}>Trends</Chip>
-      <Chip on={reports} onClick={() => show(true)}>Reports</Chip>
+      {['Trends', 'Reports', 'Journal'].map(v =>
+        <Chip key={v} on={view === v} onClick={() => show(v)}>{v}</Chip>)}
     </div>
-    {reports ? <TrainingReports {...props} /> : <Trends {...props} />}
+    {view === 'Journal' ? <TrainingJournal {...props} /> :
+      view === 'Reports' ? <TrainingReports {...props} /> : <Trends {...props} />}
   </>
 }
 

@@ -1,3 +1,4 @@
+import { restoreJournal } from '../journal'
 import { useState } from 'react'
 import { toIso } from '../dates'
 import { decode, ORIGINAL, PREVIOUS } from '../store'
@@ -20,10 +21,11 @@ function missing<T extends { id: string }>(current: T[], incoming: T[]) {
 // Re-evaluate against the latest state if a pull completed during preview.
 export function restore(current: AppData, backup: AppData): AppData {
   const fresh = !current.sessions.length && !current.competitions.length && !current.promotions.length &&
-    !current.stateUpdatedAt
+    !current.stateUpdatedAt && !current.journal?.length
   if (fresh) return { ...backup, pending: current.pending }
   return {
     ...current,
+    ...(backup.journal?.length && { journal: restoreJournal(current.journal ?? [], backup.journal) }),
     sessions: current.sessions.concat(missing(current.sessions, backup.sessions)),
     competitions: current.competitions.concat(missing(current.competitions, backup.competitions)),
     promotions: current.promotions.concat(missing(current.promotions, backup.promotions)),
@@ -63,6 +65,7 @@ export function Backups({ data, damaged, onRestore }: Props) {
     <details className="card backups" open={!data || undefined}>
       <summary>Backup &amp; recovery</summary>
       {data && <button onClick={() => download(JSON.stringify(data), 'backup')}>Export JSON</button>}
+      {!!data?.journal?.length && <p>JSON includes your journal in plain text. Keep backups private.</p>}
       {archived !== null && <button onClick={() => download(archived, 'original')}>Download original data</button>}
       {previous !== null && <button disabled={busy} onClick={() => inspect(previous)}>Review previous save</button>}
       <label>Import your Rollbook JSON
@@ -74,8 +77,8 @@ export function Backups({ data, damaged, onRestore }: Props) {
       </label>
       {preview && <>
         <p>Backup contains {preview.sessions.length} sessions, {preview.competitions.length} competitions
-          and {preview.promotions.length} promotions.</p>
-        <p>{data ? 'Existing records take priority. Preferences restore only on a fresh device.'
+          and {preview.promotions.length} promotions. Journal entries: {preview.journal?.length ?? 0}.</p>
+        <p>{data ? 'Existing records and weekly reflections take priority. Preferences restore only on a fresh device.'
           : 'This becomes your local history. The unreadable original stays archived.'} Restored records
           can sync to your connected account.</p>
         <button onClick={() => {

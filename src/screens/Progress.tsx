@@ -26,6 +26,7 @@ interface ProgressProps extends PlanActions {
   initialPlanDay?: string
   data: AppData
   todayIso: string
+  onJournal: (entries: NonNullable<AppData['journal']>) => void
   onGoals: UpdateGoals
   onAddPromotion: (rank: Rank, dateIso: string) => void
 }
@@ -44,7 +45,8 @@ export function Progress(props: ProgressProps) {
         ))}
       </div>
       {view === 'Overview' && <Overview {...props} />}
-      {view === 'Training' && <Training sessions={props.data.sessions} today={props.todayIso} />}
+      {view === 'Training' && <Training journal={props.data.journal ?? []} onJournal={props.onJournal}
+        sessions={props.data.sessions} today={props.todayIso} />}
       {view === 'Competition' && <CompetitionReport rows={props.data.competitions} today={props.todayIso} />}
       {view === 'Goals' && <Goals data={props.data} today={props.todayIso} onGoals={props.onGoals} />}
       {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso}
