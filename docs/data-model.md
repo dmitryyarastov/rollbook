@@ -87,6 +87,26 @@ The primary key remains `rollbook:v1`. A changed snapshot is validated and check
 
 Startup uses `readHistory()`. Recovery archives unreadable bytes under `rollbook:v1:unreadable` before replacing them. An existing different archive blocks replacement. See the README for the restore workflow.
 
+## Backup files and health
+
+Normal JSON downloads keep the original top-level history keys. When Web
+Crypto is available, `src/backupFile.ts` adds a `rollbookBackup` object with
+version 1, a millisecond export timestamp and a SHA-256 checksum over the
+UTF-8 JSON of `{version, at, data}` with sorted object keys. Array order is
+preserved. A damaged or unsupported stamp blocks import. Unstamped legacy,
+emergency and previous snapshots still pass through the normal decoder.
+The stamp stays out of local history and remote sync.
+
+`rollbook:v1:lastExport` stores only the request time and a content digest.
+Pending sync acknowledgements are excluded from that digest. Losing the
+marker has no effect on the log. It cannot prove that a download finished.
+
+`src/backup.ts` builds the preview and merge together. Existing IDs, local
+reflections for the same week and local check-ins for the same date win.
+Pending sync work stays local. Unstamped custom preferences also count as
+an existing profile. A pull that changes the data invalidates confirmation,
+and another tab changing the primary key blocks a stale restore.
+
 ## `normalize()` is the migration mechanism
 
 There are no versioned migrations and no version bump planned — `normalize()` does **field-wise defaulting against `emptyData()`** and that is the entire schema-evolution story for the local blob:

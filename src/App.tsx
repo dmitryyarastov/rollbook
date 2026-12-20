@@ -52,6 +52,7 @@ export default function App() {
           location.reload()
         } catch {
           setError(true)
+          return false
         }
       }} />
       {error && <p role="alert">Restore failed. Check available storage and download the original before retrying.</p>}
@@ -61,7 +62,7 @@ export default function App() {
 }
 
 function Tracker({ initial }: { initial: Snapshot }) {
-  const { data, update, failed, retry } = useAppData(initial)
+  const { data, update, failed, retry, isCurrent } = useAppData(initial)
   const { progress, change, retrySync } = useSync(data, update, failed)
   const todayIso = useTodayIso()
   const [tab, setTab] = useState<Tab>('dash')
@@ -169,7 +170,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
             todayIso={todayIso}
             progress={progress}
             retrySync={retrySync}
-            backups={<Backups data={data} onRestore={backup => {
+            backups={<Backups data={data} failed={failed} isCurrent={isCurrent} onRestore={backup => {
               change(current => restore(current, backup))
             }} />}
             onPlanner={date => { setPlanDay(date); setTab('progress') }}

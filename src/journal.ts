@@ -20,13 +20,6 @@ export function validJournal(entries: JournalEntry[]) {
   })
 }
 
-export function restoreJournal(current: JournalEntry[], backup: JournalEntry[]) {
-  const ids = new Set(current.map(e => e.id))
-  const weeks = new Set(current.filter(e => e.kind === 'reflection').map(e => e.date))
-  return current.concat(backup.filter(e => !ids.has(e.id) &&
-    (e.kind === 'feedback' || !weeks.has(e.date))))
-}
-
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export function searchJournal(entries: JournalEntry[], query: string) {

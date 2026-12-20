@@ -201,14 +201,32 @@ missing entries and keeps your local reflection if both copies cover the same we
 
 ## Backup and recovery
 
-On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**
-to keep a private copy outside the browser. It contains your complete log,
-including competition notes, the journal, event plans and recovery check-ins in plain text. Clearing site data removes local recovery copies.
+On Home, open **Backup & recovery** below recent sessions. Check local history,
+the previous save, pending sync items and the last export requested in this
+browser. Rollbook compares the current history with that export. It cannot
+tell whether the download finished or whether you still have the file.
 
-To restore, select your own JSON file or **Review previous save**, inspect
-the counts and confirm. Rollbook adds missing records by ID. Existing records
-win, and preferences restore only on a fresh device. Restored training records can sync.
-The previous save is a single rolling copy, so export before experimenting.
+Use **Export JSON** to keep a private copy outside the browser. The file
+includes competition notes, journal entries, event plans and recovery
+check-ins in plain text. Clearing site data removes local recovery copies.
+The previous save is a single rolling copy.
+
+To verify a file, select it under **Import your Rollbook JSON**. No changes
+are made during preview. New exports include a SHA-256 checksum when Web
+Crypto is available. It can detect accidental changes. It does not authenticate
+the file or encrypt your data. Only import your own trusted exports. Older
+files, emergency exports and previous saves still receive structural checks.
+
+Review the comparison before choosing **Confirm restore**.
+
+- **Add** counts missing records. Deleted training records stay deleted.
+- **Same** counts matching records. **Conflict** means the local record wins
+  by ID, reflection week or check-in date. Expand **Review additions and
+  conflicts** to inspect affected dates and titles.
+- Preferences, goals and weekly plans restore on a fresh profile. Existing
+  settings stay in place. Restored training records can sync. Device-only
+  entries stay local. A sync change during review requires a fresh look at
+  the counts. Another tab changing storage blocks the restore until reload.
 
 If a save fails, export before closing the app. Check storage space and other
 open tabs. Retry after freeing space. If another tab changed history, reload

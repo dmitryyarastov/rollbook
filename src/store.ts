@@ -54,7 +54,10 @@ export function useAppData(initial: Snapshot) {
     }
   }, [data])
   useLayoutEffect(retry, [retry])
-  return { data, update, failed, retry }
+  const isCurrent = useCallback(() => {
+    try { return localStorage.getItem(STORAGE_KEY) === last.current.raw } catch { return false }
+  }, [])
+  return { data, update, failed, retry, isCurrent }
 }
 
 export function uid(): string {
