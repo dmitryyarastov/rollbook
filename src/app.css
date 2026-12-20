@@ -652,7 +652,19 @@
 .journal .analysis-line { flex-wrap: wrap; }
 .journal .kicker { margin-bottom: 8px; }
 .journal .save-btn { margin-top: 10px; }
-.training-views { margin-top: 16px; }
+.recovery .save-btn { margin-top: 10px; }
+.recovery .rating { margin-top: 14px; }
+.recovery .rating .chip { flex: 1; min-height: 44px; padding-inline: 4px; }
+.recovery .rating .chips { margin-top: 6px; }
+.recovery-note { white-space: pre-line; }
+.week-counts { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 12px 0; }
+.week-counts div { background: var(--color-neutral-800); border-radius: var(--radius-md); text-align: center; padding: 8px 0; font-size: 13px; }
+.week-counts .met { background: var(--color-accent-900); color: var(--color-accent-300); }
+.training-views { margin-top: 16px; flex-wrap: wrap; }
+.training-views .chip { padding-inline: 6px; }
+@media (max-width: 350px) {
+  .training-views:has(:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+}
 .training-views .chip { flex: 1; min-height: 44px; text-align: center; }
 .report-export label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 .report-export input { width: 18px; height: 18px; accent-color: var(--color-accent); }

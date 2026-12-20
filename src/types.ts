@@ -180,7 +180,17 @@ export interface EventPlan {
   checklist: { label: string; done: boolean }[]
 }
 
+export interface RecoveryEntry {
+  date: string
+  sleep: number
+  energy: number
+  soreness: number
+  note: string
+}
+
 export interface AppData {
+  /** One device-local check-in per calendar day. */
+  recovery?: RecoveryEntry[]
   /** Local prep only. Never counted as a competition. */
   eventPlans?: EventPlan[]
   /** Device-local. Included in JSON backups only. */
