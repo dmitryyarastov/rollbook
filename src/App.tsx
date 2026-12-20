@@ -5,7 +5,7 @@ import { demoData } from './demo'
 import { Home } from './screens/Home'
 import { Log } from './screens/Log'
 import type { UpdateGoals } from './components/Goals'
-import { Progress } from './screens/Progress'
+import { Progress, type ProgressStart } from './screens/Progress'
 import { clearFilters } from './historySearch'
 import { Sessions } from './screens/Sessions'
 import { Techniques } from './screens/Techniques'
@@ -66,7 +66,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
   const { progress, change, retrySync } = useSync(data, update, failed)
   const todayIso = useTodayIso()
   const [tab, setTab] = useState<Tab>('dash')
-  const [planDay, setPlanDay] = useState<string>()
+  const [progressStart, setProgressStart] = useState<ProgressStart>()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [filter, setFilter] = useState(clearFilters)
   const log = useLogbook(data, change, setTab)
@@ -173,7 +173,8 @@ function Tracker({ initial }: { initial: Snapshot }) {
             backups={<Backups data={data} failed={failed} isCurrent={isCurrent} onRestore={backup => {
               change(current => restore(current, backup))
             }} />}
-            onPlanner={date => { setPlanDay(date); setTab('progress') }}
+            onPlanner={date => { setProgressStart({ view: 'Planner', date }); setTab('progress') }}
+            onPreparation={() => { setProgressStart({ view: 'Competition' }); setTab('progress') }}
             onSeeAll={() => { setFilter(clearFilters); setExpandedId(null); setTab('history') }}
             onOpenSession={openSession}
             onChangeFocus={setFocus}
@@ -198,7 +199,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
           onRecovery={recovery => update(current => ({ ...current, recovery }))}
           onPlans={eventPlans => update(current => ({ ...current, eventPlans }))}
           onJournal={journal => update(current => ({ ...current, journal }))}
-          initialPlanDay={planDay} onPlan={setPlan} onLogPlan={log.logPlan}
+          start={progressStart} onPlan={setPlan} onLogPlan={log.logPlan}
           onGoals={setGoals} data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
       </main>
       {!failed && log.action && <div className="log-result" role="status">
@@ -206,7 +207,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
         <button onClick={log.undo}>Undo</button>
         <button aria-label="Dismiss" onClick={log.dismiss}>×</button>
       </div>}
-      <TabBar tab={tab} onPick={next => { setPlanDay(undefined); setTab(next) }} />
+      <TabBar tab={tab} onPick={next => { setProgressStart(undefined); setTab(next) }} />
     </div>
   )
 }

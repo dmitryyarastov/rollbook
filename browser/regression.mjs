@@ -758,6 +758,56 @@ test('weekly journal and coaching feedback survive reload and JSON export withou
   assert.equal(uploads.length, 0)
 })
 
+test('Home shows weekly progress and opens scheduled classes and preparation without writes', async t => {
+  const date = '2026-06-24'
+  const session = { id: 's', date, time: '10:00', createdAt: 123456, title: 'Morning class',
+    gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: [], durationMin: 60, intensity: 4 }
+  const slot = { id: 'first', date, time: '10:00', title: 'Guard passing', gi: true, durationMin: 60 }
+  const settings = { weeklyGoal: 2, planner: { targets: { '2026-06-22': 4 }, slots: [slot,
+    { ...slot, id: 'evening', title: 'Open mat', time: '18:30', gi: false, durationMin: 90 }] } }
+  const plan = { id: 'event', name: 'Summer Open', date: '2026-06-27', location: '', division: 'Gi',
+    opening: 'Private game plan', top: '', bottom: '', fallback: '',
+    checklist: [{ label: 'Private task', done: true }, { label: 'Pack gear', done: false }] }
+  const data = { settings, sessions: [session], eventPlans: [plan, { ...plan, id: 'old', date: '2026-06-12', name: 'Past Open' }] }
+  const original = JSON.stringify(data)
+  const { page, click, raw } = await open(t, { [key]: original })
+  await page.setViewportSize({ width: 320, height: 800 })
+  const schedule = page.locator('.home-schedule')
+  assert.match(await page.locator('.week-target').innerText(), /1 \/ 4 sessions/)
+  assert.match(await page.locator('.week-target').innerText(), /3 to go · 2 to schedule/)
+  assert.match(await schedule.innerText(), /Guard passing[\s\S]*Logged/)
+  assert.match(await page.locator('.plan-next').innerText(), /Open mat[\s\S]*Scheduled/)
+  assert.match(await schedule.innerText(), /Summer Open[\s\S]*3 days to go[\s\S]*1 \/ 2 tasks/)
+  assert.doesNotMatch(await schedule.innerText(), /Private|Past Open/)
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  await page.locator('.plan-next').click()
+  await page.getByText('Open mat · No-Gi · 90 min', { exact: true }).waitFor()
+  await click('Home')
+  await click('View all (1) →')
+  await page.locator('.prep').getByText('Summer Open').waitFor()
+  await click('Home')
+  await click('Progress')
+  assert.equal(await page.getByRole('button', { name: 'Overview' }).getAttribute('aria-pressed'), 'true')
+  await click('Home')
+  await page.locator('.week-target').click()
+  assert.equal(await page.locator('.planner .trend-heading span').innerText(), '1 / 4')
+  assert.equal(await raw(key), original)
+})
+
+test('Home respects rest weeks and the next planned date in another week', async t => {
+  const slot = { id: 'next', date: '2026-06-30', time: '18:00', title: 'Next week class', gi: true, durationMin: 60 }
+  const original = JSON.stringify({ sessions: [], settings: { planner: { slots: [slot], targets: { '2026-06-22': 0 } } } })
+  const { page, click, raw } = await open(t, { [key]: original })
+  await page.getByText('Rest week', { exact: true }).waitFor()
+  await page.locator('.plan-next').click()
+  await click('Plan session')
+  assert.equal(await page.getByLabel('Session date').inputValue(), slot.date)
+  await click('Home')
+  await click('Plan an event →')
+  await page.getByRole('button', { name: 'Plan event', exact: true }).waitFor()
+  assert.equal(await raw(key), original)
+})
+
 test('training reports compare dates and download filtered CSV files without changing history', async t => {
   const session = { id: 's', date: '2026-06-23', createdAt: 123456, title: 'Evening class',
     gi: true, rolls: 3, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: ['Kimura'], notes: 'Private drills', durationMin: 60, intensity: 4 }

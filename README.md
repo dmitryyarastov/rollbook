@@ -129,6 +129,22 @@ background requests or stored settings. See [calculation rules](docs/stats.md).
 
 Goals travel with settings in JSON backups and optional sync. No database migration is needed. Use the updated app on all devices before editing goals. Concurrent settings changes use the latest settings version as a whole.
 
+## Home dashboard
+
+**This week** tracks logged training through today. Tap the weekly target
+to open Planner. A custom target applies only to that week. A zero target
+shows a rest week. Streaks still use the standing goal.
+
+**Today** lists classes in local time order. A matching training log marks
+a slot as logged. Select a class to open Planner for its date. Once today's
+classes are accounted for, the next scheduled class appears, even if it is
+in another week. A plan alone never increases attendance.
+
+**Upcoming events** shows the next two competition plans, including events
+today, with countdowns and completed task counts. Open Preparation to see
+all events or create a plan. Game plans and task descriptions stay off Home.
+Upcoming events depend on the plans saved in this browser.
+
 ## Planning a training week
 
 Open **Progress → Planner**, use the Home shortcut or select a date in Calendar. Choose **Plan session** to set a class name, local date and time, Gi or No-Gi and duration. Repeat weekly for up to 12 dates. Each occurrence can be moved or removed independently. Calendar uses an outlined square for an unmatched plan.

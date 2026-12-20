@@ -1956,9 +1956,31 @@
 .plan-track { display: flex; height: 6px; }
 .plan-pending { background: var(--color-neutral-400); }
 .planner .log-link { min-height: 44px; }
-.plan-detail, .plan-next { overflow-wrap: anywhere; }
-.plan-next { width: 100%; text-align: left; padding: 12px 0 0; min-height: 44px; }
-.plan-next span:last-child { color: var(--color-accent-300); }
+.plan-detail { overflow-wrap: anywhere; }
+.week-target { display: block; width: 100%; text-align: left; font-size: 14px; margin-top: 16px; }
+.week-target .progress-track, .week-target .progress-fill { display: block; }
+.week-target .progress-track { margin: 10px 0; }
+.week-target .analysis-line:last-child { min-height: 32px; }
+.home-schedule { margin-top: 10px; padding: 16px; font-size: 14px; }
+.home-schedule p { margin: 10px 0 0; }
+.home-schedule .report-row { padding-top: 0; margin-top: 6px; }
+.home-schedule .log-link { font-size: 13px; }
+.schedule-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.schedule-row + .schedule-row { border-top: 1px solid var(--color-divider); }
+.schedule-row > span:last-child { flex: none; text-align: right; }
+.schedule-row .analysis-caption { display: block; margin-top: 4px; }
+.schedule-action { color: var(--color-accent-300); font-size: 13px; }
+.home-schedule .schedule-row:last-child { padding-bottom: 2px; }
 .adherence .chips { margin-top: 12px; }
 .adherence .chip { flex: 1 0 auto; min-height: 44px; font-size: 13px; }
 .calendar-missed { display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); background: var(--color-neutral-400); }
