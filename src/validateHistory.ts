@@ -1,3 +1,4 @@
+import { validPlans } from './eventPlans'
 import { validJournal } from './journal'
 import { readWeeks } from './techniquePlan'
 import { readPlan } from './planning'
@@ -20,6 +21,7 @@ const strings = (v: unknown) => Array.isArray(v) && v.every(t => typeof t === 's
 // Fields added since v1 may be absent. The store supplies the legacy defaults.
 export function validateHistory(d: AppData) {
   check(d && Array.isArray(d.sessions))
+  if (d.eventPlans !== undefined) check(validPlans(d.eventPlans))
   if (d.journal !== undefined) check(validJournal(d.journal))
   for (const rows of [d.sessions, d.competitions, d.promotions]) {
     if (rows === undefined) continue

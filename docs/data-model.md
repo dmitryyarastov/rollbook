@@ -105,6 +105,15 @@ There are no versioned migrations and no version bump planned — `normalize()` 
 
 `uid()` (src/store.ts): `crypto.randomUUID()` when available, else `base36(now)-base36(random)`. The remote `id` column is `text`, not `uuid`, so the fallback shape is legal remotely — keep it that way.
 
+## Competition preparation
+
+The optional top-level `eventPlans` array contains local EventPlan records.
+Each has a unique ID, name, local calendar date, venue, division, tactical
+notes and an ordered list of tasks with completion flags. A plan is independent
+of any logged competition. Its date determines which list displays it. JSON
+restore adds missing IDs, preserving existing plans and task states. Importing
+an older backup can recover a deleted plan. Older snapshots omit this field.
+
 ## Local journal
 
 Optional top-level `journal` holds JournalEntry records with unique string IDs,

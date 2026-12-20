@@ -194,6 +194,7 @@ function Tracker({ initial }: { initial: Snapshot }) {
         )}
         {tab === 'tech' && <Techniques onWeeks={setWeeks} data={visible} todayIso={todayIso} onChangeFocus={setFocus} />}
         {tab === 'progress' && <Progress
+          onPlans={eventPlans => update(current => ({ ...current, eventPlans }))}
           onJournal={journal => update(current => ({ ...current, journal }))}
           initialPlanDay={planDay} onPlan={setPlan} onLogPlan={log.logPlan}
           onGoals={setGoals} data={visible} todayIso={todayIso} onAddPromotion={addPromotion} />}
