@@ -21,10 +21,13 @@ function missing<T extends { id: string }>(current: T[], incoming: T[]) {
 // Re-evaluate against the latest state if a pull completed during preview.
 export function restore(current: AppData, backup: AppData): AppData {
   const fresh = !current.sessions.length && !current.competitions.length && !current.promotions.length &&
-    !current.stateUpdatedAt && !current.journal?.length
+    !current.stateUpdatedAt && !current.journal?.length && !current.eventPlans?.length
   if (fresh) return { ...backup, pending: current.pending }
   return {
     ...current,
+    ...(backup.eventPlans?.length && {
+      eventPlans: (current.eventPlans ?? []).concat(missing(current.eventPlans ?? [], backup.eventPlans)),
+    }),
     ...(backup.journal?.length && { journal: restoreJournal(current.journal ?? [], backup.journal) }),
     sessions: current.sessions.concat(missing(current.sessions, backup.sessions)),
     competitions: current.competitions.concat(missing(current.competitions, backup.competitions)),
@@ -65,7 +68,7 @@ export function Backups({ data, damaged, onRestore }: Props) {
     <details className="card backups" open={!data || undefined}>
       <summary>Backup &amp; recovery</summary>
       {data && <button onClick={() => download(JSON.stringify(data), 'backup')}>Export JSON</button>}
-      {!!data?.journal?.length && <p>JSON includes your journal in plain text. Keep backups private.</p>}
+      {(!!data?.journal?.length || !!data?.eventPlans?.length) && <p>JSON includes journal and event plans in plain text. Keep backups private.</p>}
       {archived !== null && <button onClick={() => download(archived, 'original')}>Download original data</button>}
       {previous !== null && <button disabled={busy} onClick={() => inspect(previous)}>Review previous save</button>}
       <label>Import your Rollbook JSON
@@ -77,7 +80,7 @@ export function Backups({ data, damaged, onRestore }: Props) {
       </label>
       {preview && <>
         <p>Backup contains {preview.sessions.length} sessions, {preview.competitions.length} competitions
-          and {preview.promotions.length} promotions. Journal entries: {preview.journal?.length ?? 0}.</p>
+          and {preview.promotions.length} promotions. Journal entries: {preview.journal?.length ?? 0}. Event plans: {preview.eventPlans?.length ?? 0}.</p>
         <p>{data ? 'Existing records and weekly reflections take priority. Preferences restore only on a fresh device.'
           : 'This becomes your local history. The unreadable original stays archived.'} Restored records
           can sync to your connected account.</p>

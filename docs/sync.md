@@ -56,10 +56,10 @@ exact visibility ties. A stale edit cannot resurrect a deleted record.
 Keep all rows available to sync and backup. Supply `activeHistory` to
 Home, Techniques, Progress and the logging shortcuts.
 
-## Journal privacy
+## Journal and event plan privacy
 
-Journal edits use the local snapshot updater. Journal text stays outside the
-shared preferences, outbox and remote tables. Pulls preserve the local journal.
+Journal and event plan edits use the local snapshot updater. Both stay outside the
+shared preferences, outbox and remote tables. Pulls preserve both local collections.
 Browser storage and JSON exports contain plain text. A second browser needs
 a manual JSON import to see the entries.
 

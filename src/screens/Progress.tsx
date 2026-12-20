@@ -1,7 +1,7 @@
 import { Check, DotsThree, Flame } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { Rank } from '../belts'
-import { CompetitionReport } from '../components/CompetitionReport'
+import { CompetitionView } from '../components/CompetitionView'
 import { Goals, type UpdateGoals } from '../components/Goals'
 import { Training } from '../components/Training'
 import { Planner, type PlanActions } from '../components/Planner'
@@ -26,6 +26,7 @@ interface ProgressProps extends PlanActions {
   initialPlanDay?: string
   data: AppData
   todayIso: string
+  onPlans: (plans: NonNullable<AppData['eventPlans']>) => void
   onJournal: (entries: NonNullable<AppData['journal']>) => void
   onGoals: UpdateGoals
   onAddPromotion: (rank: Rank, dateIso: string) => void
@@ -47,7 +48,8 @@ export function Progress(props: ProgressProps) {
       {view === 'Overview' && <Overview {...props} />}
       {view === 'Training' && <Training journal={props.data.journal ?? []} onJournal={props.onJournal}
         sessions={props.data.sessions} today={props.todayIso} />}
-      {view === 'Competition' && <CompetitionReport rows={props.data.competitions} today={props.todayIso} />}
+      {view === 'Competition' && <CompetitionView plans={props.data.eventPlans ?? []} onPlans={props.onPlans}
+        rows={props.data.competitions} today={props.todayIso} />}
       {view === 'Goals' && <Goals data={props.data} today={props.todayIso} onGoals={props.onGoals} />}
       {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso}
         onPlanner={date => { choose(date); setView('Planner') }} />}

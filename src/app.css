@@ -631,6 +631,18 @@
 .history-search .chips--filters { margin-bottom: 0; }
 .history-search .report { margin-bottom: 6px; }
 .history-search .save-btn { margin-top: 6px; }
+.prep .analysis-line { flex-wrap: wrap; }
+.prep .chip { min-height: 44px; }
+.prep h2 { font-size: 17px; font-weight: 500; margin: 8px 0; }
+.prep p { margin: 6px 0; white-space: pre-line; }
+.prep .kicker, .prep .trend-heading { margin-top: 16px; }
+.prep .kicker:first-child { margin-top: 0; }
+.prep .prep-tactic { margin-top: 10px; }
+.prep .prep-item { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 0; }
+.prep-item .input { min-width: 0; flex: 1; }
+.prep-item input[type="checkbox"] { accent-color: var(--color-accent-300); width: 17px; height: 17px; flex: none; }
+.prep-item input:checked + span { color: var(--color-neutral-500); text-decoration: line-through; }
+.prep .save-btn { margin-top: 10px; }
 .journal .calendar-heading { flex-wrap: nowrap; gap: 2px; }
 .journal .calendar-heading h2 { text-align: center; font-size: 15px; }
 .journal .calendar-heading button:disabled { opacity: .35; }

@@ -167,7 +167,22 @@ export type JournalEntry = {
   | { kind: 'feedback'; coach: string; tag: string; applied: boolean }
 )
 
+export interface EventPlan {
+  id: string
+  name: string
+  date: string
+  location: string
+  division: string
+  opening: string
+  top: string
+  bottom: string
+  fallback: string
+  checklist: { label: string; done: boolean }[]
+}
+
 export interface AppData {
+  /** Local prep only. Never counted as a competition. */
+  eventPlans?: EventPlan[]
   /** Device-local. Included in JSON backups only. */
   journal?: JournalEntry[]
   sessions: Session[]

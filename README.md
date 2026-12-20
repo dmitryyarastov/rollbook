@@ -145,6 +145,21 @@ Open **Techniques → Weekly plan**. Set a focus and choose one or more techniqu
 
 Plans and reviews travel in settings with backups and optional sync. Use updated versions across devices. Simultaneous settings edits resolve as a whole using the latest settings clock.
 
+## Competition preparation
+
+Go to **Progress → Competition → Preparation** and choose **Plan event**.
+Enter a name and local event date. Add a venue, division and game plan for
+your opening, top and bottom positions, and a fallback. Customize the starter
+checklist, then check off tasks on the saved card.
+
+Upcoming events appear nearest first. Event day stays in Upcoming until the
+next local day. Past plans remain available under **Past**. **Reuse plan**
+copies the strategy and resets each task for a new date. Editing or deleting
+a plan leaves logged results alone. Log the competition separately after it ends.
+
+Plans stay in this browser. Use **Home → Backup & recovery → Export JSON**
+before changing devices or clearing site data. Keep this file private.
+
 ## Training journal
 
 Open **Progress → Training → Journal**. Choose a Monday–Sunday week to
@@ -164,7 +179,7 @@ missing entries and keeps your local reflection if both copies cover the same we
 
 On Home, open **Backup & recovery** below recent sessions. Use **Export JSON**
 to keep a private copy outside the browser. It contains your complete log,
-including competition notes and the journal in plain text. Clearing site data removes local recovery copies.
+including competition notes, the journal and event plans in plain text. Clearing site data removes local recovery copies.
 
 To restore, select your own JSON file or **Review previous save**, inspect
 the counts and confirm. Rollbook adds missing records by ID. Existing records
