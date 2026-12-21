@@ -13,6 +13,13 @@ export function validRecovery(entries: RecoveryEntry[]) {
   })
 }
 
+export function recoveryAverages(entries: RecoveryEntry[], from: string, through: string) {
+  const checks = entries.filter(e => e.date >= from && e.date <= through)
+  const mean = (key: 'sleep' | 'energy' | 'soreness') => checks.length ?
+    checks.reduce((sum, e) => sum + e[key], 0) / checks.length : null
+  return { checks: checks.length, sleep: mean('sleep'), energy: mean('energy'), soreness: mean('soreness') }
+}
+
 export function recoveryReport(sessions: Session[], entries: RecoveryEntry[], today: string, goal: number) {
   const active = sessions.filter(s => !s.deleted && s.date <= today)
   const monday = mondayOf(today)
@@ -26,14 +33,11 @@ export function recoveryReport(sessions: Session[], entries: RecoveryEntry[], to
   function period(through: string) {
     const from = addDays(through, -6)
     const summary = trainingSummary(active, from, through)
-    const checks = entries.filter(e => e.date >= from && e.date <= through)
-    const mean = (key: 'sleep' | 'energy' | 'soreness') => checks.length ?
-      checks.reduce((sum, e) => sum + e[key], 0) / checks.length : null
     return {
       from, through, sessions: summary.sessions, rounds: summary.rounds, measured: summary.measured,
       days: new Set(active.filter(s => s.date >= from && s.date <= through).map(s => s.date)).size,
       load: complete(summary, 'load') ? summary.load : null,
-      checks: checks.length, sleep: mean('sleep'), energy: mean('energy'), soreness: mean('soreness'),
+      ...recoveryAverages(entries, from, through),
     }
   }
 

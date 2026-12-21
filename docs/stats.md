@@ -87,6 +87,21 @@ Rescheduling a missed slot creates a new slot with an optional `makeupFor` origi
 
 Tagged sessions count once per technique per visible session within the selected week through today. Competitions, removed sessions and future logs are excluded. Reps do not generate sessions or affect XP, streaks, planner adherence or existing goals.
 
+## Weekly review
+
+The review shows the full Monday–Sunday plan. Logged counts stop at the
+earlier of Sunday and today, with a dash for future days. A date with
+multiple sessions counts as one training day. Schedule adherence follows
+Planner. Each matched slot accounts for one logged session. Remaining
+sessions still count toward the weekly target.
+
+Class time sums known durations and shows coverage when incomplete. Load
+requires both duration and intensity for every session. Technique counts
+fold aliases within each training session. Drill targets use `drillProgress`.
+Sleep quality, energy and soreness average only the days with a check-in.
+Coverage divides recorded days by elapsed days in that week, including
+today. The reflection indicator checks the selected Monday's journal entry.
+
 ## Recurring goals
 
 Goal progress uses visible sessions through today, filtered by format. The current Monday week, calendar month or year includes earlier logs in the same period. The comparison covers the entire previous period under the same rule. Minutes exclude and flag unknown durations. Rounds combine free and positional sparring. A technique counts once per tagged session. Progress bars stop at 100% while totals can exceed the target. No progress counters are stored.

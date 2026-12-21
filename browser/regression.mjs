@@ -874,3 +874,74 @@ test('a sync pull during restore requires another review and preserves the incom
   assert.equal((await read()).sessions[0].title, 'Synced class')
   assert.equal(uploads.length, 0)
 })
+
+test('weekly review separates attendance from plans and opens the selected week without writes', async t => {
+  const date = '2026-06-24'
+  const monday = '2026-06-22'
+  const slot = { id: 'one', date, time: '10:00', title: 'Passing', gi: true, durationMin: 60 }
+  const session = { id: 'log', date, time: '10:00', createdAt: 123456, title: 'Class', gi: true,
+    rolls: 3, specific: 2, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: ['SLX'], durationMin: 60, intensity: 4 }
+  const settings = { weeklyGoal: 2, planner: { targets: { [monday]: 3, '2026-06-15': 0 }, slots: [
+    slot, { ...slot, id: 'missed', date: monday }, { ...slot, id: 'open', time: '20:00' },
+  ] }, techniqueWeeks: [{ monday, focus: 'Guard entries', worked: '', next: '',
+    drills: [{ tag: 'Single leg X', target: 30, reps: { [monday]: 12, [date]: 8 } }] }] }
+  const recovery = [{ date, sleep: 3, energy: 4, soreness: 2, note: 'Private note' }]
+  const journal = [{ id: 'r', date: '2026-06-15', kind: 'reflection', body: 'Previous reflection', challenge: '', next: '' }]
+  const original = JSON.stringify({ settings, sessions: [session], recovery, journal })
+  const { page, click, raw } = await open(t, { [key]: original })
+  await page.setViewportSize({ width: 320, height: 740 })
+  await click('Progress')
+  await click('Training')
+  await click('Weekly review')
+  const review = page.locator('.weekly-review')
+  assert.match(await review.locator('.trend-heading').innerText(), /1 \/ 3/)
+  assert.match(await review.innerText(), /50%[\s\S]*1 matched · 1 missed · 1 open/)
+  assert.deepEqual(await review.locator('.analysis-grid dd').allTextContents(), ['1h', '5', '1', '240', '3.0', '4.0', '2.0'])
+  assert.match(await review.innerText(), /Guard entries[\s\S]*20 \/ 30 reps[\s\S]*1 tagged session/)
+  assert.doesNotMatch(await review.innerText(), /Private note|Previous reflection/)
+  assert.ok(await page.getByRole('button', { name: 'Next review week' }).isDisabled())
+  await review.locator('summary').click()
+  await review.locator('.review-tag').getByText('Single leg X').waitFor()
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  await click('Previous review week')
+  assert.match(await review.innerText(), /Rest week[\s\S]*Reflection saved/)
+  assert.equal(await review.locator('details[open]').count(), 0)
+  await click('Open journal →')
+  assert.equal(await page.getByLabel('Selected week only').isChecked(), true)
+  await page.getByText('Previous reflection', { exact: true }).waitFor()
+  await click('Weekly review')
+  await click('This week')
+  assert.match(await review.innerText(), /20 \/ 30 reps/)
+  await click('Previous review week')
+  await click('Open planner →')
+  assert.match(await page.locator('.planner h2').first().innerText(), /Jun 15 – Jun 21/)
+  assert.equal(await raw(key), original)
+  await page.reload()
+  assert.equal(await raw(key), original)
+})
+
+test('an open weekly review refreshes after sync without uploading device-only records', async t => {
+  const recovery = [{ date: '2026-06-23', sleep: 4, energy: 3, soreness: 2, note: 'Local check-in' }]
+  const { page, click, read, uploads } = await open(t, { [key]: JSON.stringify({ sessions: [], recovery }) }, true)
+  await page.route(/\/rest\/v1\/sessions\?/, route => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    json: [{ id: 'new', date: '2026-06-23', title: 'Training', gi: true, rolls: 4, specific: 1,
+      round_min: 5, tags: [], created_at: '2026-06-23T12:00:00Z', updated_at: '2026-06-23T12:01:00Z' }],
+  }))
+  await click('Progress')
+  await click('Training')
+  await click('Weekly review')
+  const progress = page.locator('.weekly-review .trend-heading')
+  assert.match(await progress.innerText(), /0 \/ 2/)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { value: true })
+    window.dispatchEvent(new Event('online'))
+  })
+  await progress.getByText('1 / 2').waitFor()
+  assert.deepEqual(await page.locator('.weekly-review .analysis-grid dd').allTextContents(),
+    ['—', '5', '1', '—', '4.0', '3.0', '2.0'])
+  await click('Home')
+  await page.getByText('Synced', { exact: true }).waitFor()
+  assert.deepEqual((await read()).recovery, recovery)
+  assert.equal(uploads.length, 0)
+})

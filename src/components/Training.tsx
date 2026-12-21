@@ -1,10 +1,11 @@
 import { Recovery, type RecoveryProps } from './Recovery'
 import { TrainingJournal, type JournalProps } from './TrainingJournal'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { addDays, fmtShort, mondayOf } from '../dates'
 import { comparison, complete, timeLabel, trainingSummary, trainingWeeks } from '../training'
 import type { Metric, Summary } from '../training'
-import type { Session } from '../types'
+import type { AppData, Session } from '../types'
+import { WeeklyReview } from './WeeklyReview'
 import { TrainingReports } from './TrainingReports'
 import { Chip } from './Chip'
 
@@ -59,16 +60,38 @@ export function Breakdown({ t }: { t: Summary }) {
 
 interface TrainingProps { sessions: Session[]; today: string }
 
-export function Training(props: TrainingProps & JournalProps & RecoveryProps) {
+interface TrainingViews {
+  data: AppData
+  today: string
+  onJournal: JournalProps['onJournal']
+  onRecovery: RecoveryProps['onRecovery']
+  onPlanner: (date: string) => void
+}
+
+export function Training({ data, today, onJournal, onRecovery, onPlanner }: TrainingViews) {
   const [view, show] = useState('Trends')
+  const [reviewDay, select] = useState<string>()
+  const [journalWeek, openWeek] = useState<string>()
+  const views = useRef<HTMLDivElement>(null)
+  const { sessions, journal = [], recovery = [], settings } = data
+  function reviewJournal(week: string) {
+    openWeek(week)
+    show('Journal')
+    views.current?.scrollIntoView({ block: 'start' })
+  }
   return <>
-    <div className="chips training-views" role="group" aria-label="Training view">
-      {['Trends', 'Reports', 'Journal', 'Recovery'].map(v =>
-        <Chip key={v} on={view === v} onClick={() => show(v)}>{v}</Chip>)}
+    <div ref={views} className="chips training-views" role="group" aria-label="Training view">
+      {['Trends', 'Reports', 'Journal', 'Recovery', 'Weekly review'].map(v =>
+        <Chip key={v} on={view === v} onClick={() => { openWeek(undefined); show(v) }}>{v}</Chip>)}
     </div>
-    {view === 'Recovery' ? <Recovery {...props} /> :
-      view === 'Journal' ? <TrainingJournal {...props} /> :
-      view === 'Reports' ? <TrainingReports {...props} /> : <Trends {...props} />}
+    {view === 'Weekly review' ? <WeeklyReview data={data} today={today} day={reviewDay ?? today}
+      select={select} onPlanner={onPlanner} onJournal={reviewJournal} /> :
+      view === 'Recovery' ? <Recovery sessions={sessions} today={today} recovery={recovery}
+        goal={settings.weeklyGoal} onRecovery={onRecovery} /> :
+      view === 'Journal' ? <TrainingJournal sessions={sessions} today={today} journal={journal}
+        initialWeek={journalWeek} onJournal={onJournal} /> :
+      view === 'Reports' ? <TrainingReports sessions={sessions} today={today} /> :
+      <Trends sessions={sessions} today={today} />}
   </>
 }
 

@@ -662,9 +662,6 @@
 .week-counts .met { background: var(--color-accent-900); color: var(--color-accent-300); }
 .training-views { margin-top: 16px; flex-wrap: wrap; }
 .training-views .chip { padding-inline: 6px; }
-@media (max-width: 350px) {
-  .training-views:has(:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
-}
 .training-views .chip { flex: 1; min-height: 44px; text-align: center; }
 .report-export label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 .report-export input { width: 18px; height: 18px; accent-color: var(--color-accent); }
@@ -2166,3 +2163,26 @@ p.analysis-caption { margin: 10px 0 0; }
   .calendar-date { font-size: 13px; }
   .calendar-rpe { width: 10px; }
 }
+
+/* ── Weekly review ── */
+@media (max-width: 480px) {
+  .training-views .chip { flex-basis: 28%; }
+  .training-views .chip:nth-child(n+4) { flex-basis: 44%; }
+}
+.weekly-review .calendar-heading { flex-wrap: nowrap; gap: 2px; }
+.weekly-review .calendar-heading h2 { text-align: center; font-size: 15px; }
+.weekly-review .calendar-heading button:disabled { opacity: .35; cursor: default; }
+.weekly-review .log-link { min-height: 44px; }
+.weekly-review h3 { margin: 0; }
+.weekly-review .trend-heading { margin-top: 4px; }
+.weekly-review .analysis-grid:last-child { margin-bottom: 0; }
+.review-days { width: 100%; border-spacing: 3px; table-layout: fixed; text-align: center; margin-top: 10px; font-size: 13px; }
+.review-days th { font-weight: 400; color: var(--color-neutral-400); font-size: 12px; padding: 4px 0; }
+.review-days th:first-child { text-align: left; width: 56px; }
+.review-days th[aria-current] { color: var(--color-accent-300); text-decoration: underline; }
+.review-days td { background: var(--color-neutral-900); padding: 7px 0; border-radius: var(--radius-md); }
+.review-days .review-trained { background: var(--color-accent-900); color: var(--color-accent-300); font-weight: 500; }
+.review-tag { padding: 6px 0; }
+.review-tag span:last-child { color: var(--color-neutral-400); }
+.review-ratings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.review-ratings div { display: flex; flex-direction: column; justify-content: space-between; }

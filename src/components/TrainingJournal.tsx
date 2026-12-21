@@ -8,6 +8,7 @@ import type { JournalEntry, Session } from '../types'
 import { Chip } from './Chip'
 
 export interface JournalProps {
+  initialWeek?: string
   today: string
   sessions: Session[]
   journal: JournalEntry[]
@@ -56,13 +57,13 @@ function Editor({ entry, today, save, close }: {
   </form>
 }
 
-export function TrainingJournal({ journal, today, sessions, onJournal }: JournalProps) {
+export function TrainingJournal({ journal, today, sessions, onJournal, initialWeek }: JournalProps) {
   const current = mondayOf(today)
-  const [week, select] = useState(current)
+  const [week, select] = useState(initialWeek ?? current)
   const [editing, edit] = useState<JournalEntry>()
   const [query, search] = useState('')
   const [filter, choose] = useState('All')
-  const [weekly, limit] = useState(false)
+  const [weekly, limit] = useState(!!initialWeek)
   const end = week === current ? today : addDays(week, 6)
   const totals = trainingSummary(sessions, week, end)
   const reflection = (date: string) => journal.find(e => e.kind === 'reflection' && e.date === date)
