@@ -85,6 +85,20 @@ Open **Sessions** and enter words from a title, note, date, technique, submissio
 
 Search text and filters stay in memory during navigation and edits. Opening recent history from Home resets the filters. Reloading the app clears them. They are never stored in backups or synced.
 
+## Weekly review
+
+Open **Progress → Training → Weekly review**. Use the arrows to revisit
+earlier weeks and **This week** to return. Compare planned classes with
+logged sessions day by day. The weekly target includes extra sessions.
+Schedule adherence uses matches and missed classes, with today's unmatched
+plans still open.
+
+Check class time, rounds, load and training days alongside drill targets
+and recovery ratings. Expand **Techniques in the log** for session counts.
+**Open planner** and **Open journal** take you to the reviewed week.
+The review reads existing data. Recovery and reflection status depend on
+the check-ins and journal entries available on this device.
+
 ## Training reports and CSV
 
 Open **Progress → Training → Reports**. Pick the last 30 days, week to date, month to date, year to date or your own inclusive dates. The default comparison covers the same number of days immediately before the selected start. Choose **Custom dates** to compare different periods. The Gi filter applies to both sides. Sessions per 7 days helps compare ranges of different lengths.

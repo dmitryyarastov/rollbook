@@ -40,6 +40,10 @@ const views = ['Overview', 'Training', 'Calendar', 'Competition', 'Goals', 'Plan
 export function Progress(props: ProgressProps) {
   const [view, setView] = useState<typeof views[number]>(props.start?.view ?? 'Overview')
   const [day, choose] = useState(props.start?.view === 'Planner' ? props.start.date : props.todayIso)
+  function openPlanner(date: string) {
+    choose(date)
+    setView('Planner')
+  }
   return (
     <div className="screen">
       <h1 className="screen-title">Progress</h1>
@@ -49,15 +53,15 @@ export function Progress(props: ProgressProps) {
         ))}
       </div>
       {view === 'Overview' && <Overview {...props} />}
-      {view === 'Training' && <Training journal={props.data.journal ?? []} onJournal={props.onJournal}
-        recovery={props.data.recovery ?? []} goal={props.data.settings.weeklyGoal} onRecovery={props.onRecovery}
-        sessions={props.data.sessions} today={props.todayIso} />}
+      {view === 'Training' && <Training data={props.data} today={props.todayIso}
+        onJournal={props.onJournal} onRecovery={props.onRecovery}
+        onPlanner={openPlanner} />}
       {view === 'Competition' && <CompetitionView initialPrep={props.start?.view === 'Competition'}
         plans={props.data.eventPlans ?? []} onPlans={props.onPlans}
         rows={props.data.competitions} today={props.todayIso} />}
       {view === 'Goals' && <Goals data={props.data} today={props.todayIso} onGoals={props.onGoals} />}
       {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso}
-        onPlanner={date => { choose(date); setView('Planner') }} />}
+        onPlanner={openPlanner} />}
       {view === 'Planner' && <Planner data={props.data} today={props.todayIso} day={day} choose={choose}
         onPlan={props.onPlan} onLogPlan={props.onLogPlan} />}
     </div>
