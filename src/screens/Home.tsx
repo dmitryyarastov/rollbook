@@ -5,7 +5,8 @@ import { CompRow } from '../components/CompRow'
 import { FocusCard } from '../components/FocusCard'
 import { SessionRow } from '../components/SessionRow'
 import { BarLegend, SplitBar } from '../components/SplitBar'
-import { plannedSessions } from '../planning'
+import { HomeSchedule, WeekTarget } from '../components/HomeSchedule'
+import { homeDashboard } from '../homeDashboard'
 import { fmtToday } from '../dates'
 import { focusProgress, formatHours, historyFeed, streak, weekSummary } from '../stats'
 import { characterLevel, totalXp } from '../xp'
@@ -35,17 +36,18 @@ interface HomeProps {
   todayIso: string
   progress: Progress
   retrySync: () => void
+  onPreparation: () => void
   onPlanner: (date: string) => void
   onSeeAll: () => void
   onOpenSession: (id: string) => void
   onChangeFocus: (focus: FocusGoal) => void
 }
 
-export function Home({ data, todayIso, progress, retrySync, onPlanner, onSeeAll, onOpenSession, onChangeFocus, backups }: HomeProps) {
+export function Home({ data, todayIso, progress, retrySync, onPlanner, onPreparation, onSeeAll, onOpenSession, onChangeFocus, backups }: HomeProps) {
   const goal = data.settings.weeklyGoal
   const { week, st, recent, lvl, rank } = useMemo(
     () => ({
-      week: weekSummary(data.sessions, todayIso),
+      week: weekSummary(data.sessions.filter(s => s.date <= todayIso), todayIso),
       st: streak(data.sessions, goal, todayIso),
       recent: historyFeed(data.sessions, data.competitions).slice(0, 3),
       lvl: characterLevel(totalXp(data.sessions, data.competitions)),
@@ -53,7 +55,7 @@ export function Home({ data, todayIso, progress, retrySync, onPlanner, onSeeAll,
     }),
     [data.sessions, data.competitions, data.promotions, goal, todayIso],
   )
-  const next = plannedSessions(data, todayIso).find(p => !p.logged && p.slot.date >= todayIso)?.slot
+  const dashboard = homeDashboard(data, todayIso)
   const maxBar = Math.max(...week.bars.map((b) => b.rounds), 1)
 
   return (
@@ -115,11 +117,10 @@ export function Home({ data, todayIso, progress, retrySync, onPlanner, onSeeAll,
           ))}
         </div>
         <BarLegend />
-        <button className="analysis-line plan-next" onClick={() => onPlanner(next?.date ?? todayIso)}>
-          <span>{next ? fmtToday(next.date) + ' · ' + next.time + ' · ' + next.title + (next.gi ? ' · Gi' : ' · No-Gi') : 'Plan your week'}</span>
-          <span>Planner →</span>
-        </button>
+        <WeekTarget dashboard={dashboard} onOpen={() => onPlanner(todayIso)} />
       </section>
+
+      <HomeSchedule dashboard={dashboard} today={todayIso} onPlanner={onPlanner} onPreparation={onPreparation} />
 
       <div className="stat-row">
         <section className="card stat-card">

@@ -22,8 +22,10 @@ import {
 import type { AppData, Session } from '../types'
 import { characteristics, characterLevel, sessionsToNext, totalXp, yearXp } from '../xp'
 
+export type ProgressStart = { view: 'Planner'; date: string } | { view: 'Competition' }
+
 interface ProgressProps extends PlanActions {
-  initialPlanDay?: string
+  start?: ProgressStart
   data: AppData
   todayIso: string
   onRecovery: (entries: NonNullable<AppData['recovery']>) => void
@@ -36,8 +38,8 @@ interface ProgressProps extends PlanActions {
 const views = ['Overview', 'Training', 'Calendar', 'Competition', 'Goals', 'Planner'] as const
 
 export function Progress(props: ProgressProps) {
-  const [view, setView] = useState<typeof views[number]>(props.initialPlanDay ? 'Planner' : 'Overview')
-  const [day, choose] = useState(props.initialPlanDay ?? props.todayIso)
+  const [view, setView] = useState<typeof views[number]>(props.start?.view ?? 'Overview')
+  const [day, choose] = useState(props.start?.view === 'Planner' ? props.start.date : props.todayIso)
   return (
     <div className="screen">
       <h1 className="screen-title">Progress</h1>
@@ -50,7 +52,8 @@ export function Progress(props: ProgressProps) {
       {view === 'Training' && <Training journal={props.data.journal ?? []} onJournal={props.onJournal}
         recovery={props.data.recovery ?? []} goal={props.data.settings.weeklyGoal} onRecovery={props.onRecovery}
         sessions={props.data.sessions} today={props.todayIso} />}
-      {view === 'Competition' && <CompetitionView plans={props.data.eventPlans ?? []} onPlans={props.onPlans}
+      {view === 'Competition' && <CompetitionView initialPrep={props.start?.view === 'Competition'}
+        plans={props.data.eventPlans ?? []} onPlans={props.onPlans}
         rows={props.data.competitions} today={props.todayIso} />}
       {view === 'Goals' && <Goals data={props.data} today={props.todayIso} onGoals={props.onGoals} />}
       {view === 'Calendar' && <TrainingCalendar data={props.data} today={props.todayIso}

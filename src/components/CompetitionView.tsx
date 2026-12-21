@@ -7,6 +7,7 @@ import { Chip } from './Chip'
 import { CompetitionReport } from './CompetitionReport'
 
 interface Props {
+  initialPrep?: boolean
   rows: Competition[]
   today: string
   plans: EventPlan[]
@@ -62,8 +63,8 @@ function PlanEditor({ initial, save, close }: {
   </form>
 }
 
-export function CompetitionView({ rows, today, plans, onPlans }: Props) {
-  const [prep, show] = useState(false)
+export function CompetitionView({ rows, today, plans, onPlans, initialPrep = false }: Props) {
+  const [prep, show] = useState(initialPrep)
   const [past, archive] = useState(false)
   const [draft, edit] = useState<EventPlan>()
   const visible = orderedPlans(plans, today, past)
