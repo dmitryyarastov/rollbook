@@ -6,6 +6,7 @@ import { comparison, complete, timeLabel, trainingSummary, trainingWeeks } from 
 import type { Metric, Summary } from '../training'
 import type { AppData, Session } from '../types'
 import { WeeklyReview } from './WeeklyReview'
+import { PeriodReview, type ReviewSelection } from './PeriodReview'
 import { TrainingReports } from './TrainingReports'
 import { Chip } from './Chip'
 
@@ -71,20 +72,28 @@ interface TrainingViews {
 export function Training({ data, today, onJournal, onRecovery, onPlanner }: TrainingViews) {
   const [view, show] = useState('Trends')
   const [reviewDay, select] = useState<string>()
-  const [journalWeek, openWeek] = useState<string>()
+  const [period, setPeriod] = useState<ReviewSelection>({ period: 'month' })
+  const [journalWeek, setJournalWeek] = useState<string>()
   const views = useRef<HTMLDivElement>(null)
   const { sessions, journal = [], recovery = [], settings } = data
   function reviewJournal(week: string) {
-    openWeek(week)
+    setJournalWeek(week)
     show('Journal')
+    views.current?.scrollIntoView({ block: 'start' })
+  }
+  function openWeek(day: string) {
+    select(day)
+    show('Weekly review')
     views.current?.scrollIntoView({ block: 'start' })
   }
   return <>
     <div ref={views} className="chips training-views" role="group" aria-label="Training view">
-      {['Trends', 'Reports', 'Journal', 'Recovery', 'Weekly review'].map(v =>
-        <Chip key={v} on={view === v} onClick={() => { openWeek(undefined); show(v) }}>{v}</Chip>)}
+      {['Trends', 'Reports', 'Journal', 'Recovery', 'Weekly review', 'Month & year'].map(v =>
+        <Chip key={v} on={view === v} onClick={() => { setJournalWeek(undefined); show(v) }}>{v}</Chip>)}
     </div>
-    {view === 'Weekly review' ? <WeeklyReview data={data} today={today} day={reviewDay ?? today}
+    {view === 'Month & year' ? <PeriodReview data={data} today={today} selection={period}
+      change={setPeriod} openWeek={openWeek} /> :
+      view === 'Weekly review' ? <WeeklyReview data={data} today={today} day={reviewDay ?? today}
       select={select} onPlanner={onPlanner} onJournal={reviewJournal} /> :
       view === 'Recovery' ? <Recovery sessions={sessions} today={today} recovery={recovery}
         goal={settings.weeklyGoal} onRecovery={onRecovery} /> :

@@ -660,9 +660,12 @@
 .week-counts { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 12px 0; }
 .week-counts div { background: var(--color-neutral-800); border-radius: var(--radius-md); text-align: center; padding: 8px 0; font-size: 13px; }
 .week-counts .met { background: var(--color-accent-900); color: var(--color-accent-300); }
-.training-views { margin-top: 16px; flex-wrap: wrap; }
+.chips.training-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; }
 .training-views .chip { padding-inline: 6px; }
-.training-views .chip { flex: 1; min-height: 44px; text-align: center; }
+.training-views .chip { min-height: 44px; text-align: center; line-height: 1.25; }
+@media (max-width: 365px) {
+  .chips.training-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .report-export label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 .report-export input { width: 18px; height: 18px; accent-color: var(--color-accent); }
 .report-export button:disabled { opacity: 0.5; }
@@ -2165,10 +2168,6 @@ p.analysis-caption { margin: 10px 0 0; }
 }
 
 /* ── Weekly review ── */
-@media (max-width: 480px) {
-  .training-views .chip { flex-basis: 28%; }
-  .training-views .chip:nth-child(n+4) { flex-basis: 44%; }
-}
 .weekly-review .calendar-heading { flex-wrap: nowrap; gap: 2px; }
 .weekly-review .calendar-heading h2 { text-align: center; font-size: 15px; }
 .weekly-review .calendar-heading button:disabled { opacity: .35; cursor: default; }
@@ -2186,3 +2185,27 @@ p.analysis-caption { margin: 10px 0 0; }
 .review-tag span:last-child { color: var(--color-neutral-400); }
 .review-ratings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .review-ratings div { display: flex; flex-direction: column; justify-content: space-between; }
+
+/* ── Monthly and yearly reviews ── */
+.period-review .calendar-heading { margin-top: 10px; flex-wrap: nowrap; gap: 0; }
+.period-review .calendar-heading h2 { font-size: 16px; text-align: center; }
+.period-review .calendar-heading button:disabled { opacity: .35; cursor: default; }
+.period-review .log-link, .period-review .chip { min-height: 44px; }
+.period-review .chip { font-size: 13px; padding-inline: 3px; flex-basis: auto; white-space: nowrap; }
+@media (max-width: 365px) {
+  .period-review .chips { gap: 4px; }
+  .period-review .chip { font-size: 12px; }
+}
+.period-review h3 { margin: 0; }
+.period-review .trend-heading { margin: 6px 0 12px; font-size: 15px; }
+.period-review .analysis-line + .analysis-caption { margin-top: 5px; }
+.period-review .report-table th:first-child { width: 30%; }
+.period-review .report-table { font-size: 12px; }
+.period-review .report-table td { overflow-wrap: anywhere; }
+.period-review .review-chart button { height: 108px; }
+.period-review .review-chart--empty button { height: 44px; }
+.review-chart button i { max-width: 34px; }
+.review-chart button[aria-pressed="true"] i { background: var(--color-accent); }
+.review-chart button[aria-pressed="false"] i { background: var(--color-neutral-600); }
+.review-milestone { display: grid; grid-template-columns: 52px 1fr; gap: 6px; line-height: 1.45; }
+.review-milestone time, .record-hit { color: var(--color-accent-300); }

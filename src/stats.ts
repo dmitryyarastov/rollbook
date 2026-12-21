@@ -290,7 +290,7 @@ export interface Milestone {
  * on current pace, ~251 on the new two-classes-per-evening schedule. 250 is
  * the honest reachable target; the original 500 needed a fantasy 28/week.
  */
-const YEAR_TARGET = 250
+export const YEAR_TARGET = 250
 
 const PLACEMENT_LABEL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', none: '' } as const
 
@@ -322,7 +322,7 @@ export function openGuardMilestone(competitions: Competition[]): Milestone {
   return { achieved: false, title, sub: 'Play it, then tag it on the comp entry' }
 }
 
-/** 500 rounds in the calendar year; in progress shows a linear pace month. */
+/** Annual round target. While in progress, show a linear pace month. */
 export function yearMilestone(sessions: Session[], todayIso: string): Milestone {
   const title = `${YEAR_TARGET} rounds this year`
   const year = todayIso.slice(0, 4)

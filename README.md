@@ -99,6 +99,24 @@ and recovery ratings. Expand **Techniques in the log** for session counts.
 The review reads existing data. Recovery and reflection status depend on
 the check-ins and journal entries available on this device.
 
+## Monthly and yearly reviews
+
+Open **Progress → Training → Month & year**. Choose **Monthly** or
+**Yearly** and move between periods with the arrows. The current period
+compares with the same dates in the prior month or year, up to its last
+available date. Completed periods compare in full.
+
+Choose sessions, rounds, time or load and tap a bar for its dates and
+total. Use **Review month** to go from a year to a month, then **Review
+week** to see the full training week. A week at the edge of a month
+contributes only the days inside that month to the chart.
+
+**Personal records** shows the best rounds in one class, longest class
+and longest run of consecutive training days. Each result is compared
+with earlier history. **Milestones** lists firsts, every 25th logged
+session, the yearly round target, belt changes and competition medals.
+These views read existing records and save no new data.
+
 ## Training reports and CSV
 
 Open **Progress → Training → Reports**. Pick the last 30 days, week to date, month to date, year to date or your own inclusive dates. The default comparison covers the same number of days immediately before the selected start. Choose **Custom dates** to compare different periods. The Gi filter applies to both sides. Sessions per 7 days helps compare ranges of different lengths.
