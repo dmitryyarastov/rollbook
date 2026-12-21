@@ -10,6 +10,7 @@ Every file in `src/`, one responsibility each:
 |---|---|
 | `src/main.tsx` | Entry point: imports Inter 400/500 (self-hosted @fontsource), `nocturne.css`, `app.css`; mounts `<App/>` in StrictMode; registers `sw.js` in prod builds only (failure swallowed — offline is a nice-to-have). |
 | `src/App.tsx` | Connects storage, sync, logging, tabs and the active history passed to analytics. |
+| `src/periodReview.ts`, `src/components/PeriodReview.tsx` | Derive calendar comparisons, weekly or monthly trends, personal records and milestones from active history. Training keeps the selected period in memory so a weekly review can return to its month. |
 | `src/weeklyReview.ts`, `src/components/WeeklyReview.tsx` | Combine the selected week's planner, training totals, drill evidence and recovery ratings. Training holds the selected date in memory and routes to Planner or a week-filtered Journal. |
 | `src/useLogbook.ts`, `src/logging.ts` | Drafts, templates, date resolution, edits, reversible deletion and Undo. |
 | `src/store.ts` | Browser persistence, recovery snapshots, useAppData and IDs. Re-exports the history codec. |

@@ -102,6 +102,31 @@ Sleep quality, energy and soreness average only the days with a check-in.
 Coverage divides recorded days by elapsed days in that week, including
 today. The reflection indicator checks the selected Monday's journal entry.
 
+## Monthly and yearly reviews
+
+`reviewWindow` uses local calendar dates. Completed months and years
+use the full preceding calendar period. While a period is in progress
+the comparison ends on the corresponding date, clipped to the last
+valid day of that month. February 29 compares through February 28 in
+a non-leap year. Empty intervals count as zero. Monthly charts split at
+Mondays and yearly charts split on the first of the month. Both stop at
+the review cutoff.
+
+Only visible sessions contribute to training totals and records. Time
+requires a duration for every session, and load requires both duration
+and RPE for every session. Missing values suppress the affected change.
+Record comparisons consider all earlier dates. Ties retain their earliest
+date. A first observation has no earlier best. Consecutive days count
+each date once and can continue across a period boundary. The date shown
+is the last day of the run.
+
+Milestones use the first logged session, every 25th lifetime session,
+the date the annual round target was reached, effective rank changes,
+the first logged competition, the first tournament tagged with an
+open-guard technique and each podium finish. They respect the existing
+milestone visibility setting. A corrected or removed entry changes these
+derived results without storing new events.
+
 ## Recurring goals
 
 Goal progress uses visible sessions through today, filtered by format. The current Monday week, calendar month or year includes earlier logs in the same period. The comparison covers the entire previous period under the same rule. Minutes exclude and flag unknown durations. Rounds combine free and positional sparring. A technique counts once per tagged session. Progress bars stop at 100% while totals can exceed the target. No progress counters are stored.

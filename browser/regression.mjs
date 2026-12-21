@@ -945,3 +945,82 @@ test('an open weekly review refreshes after sync without uploading device-only r
   assert.deepEqual((await read()).recovery, recovery)
   assert.equal(uploads.length, 0)
 })
+
+test('monthly and yearly reviews compare elapsed periods, show records and open the selected week without writes', async t => {
+  const session = { id: 'a', date: '2026-06-04', time: '18:30', createdAt: 123456, title: 'Training',
+    gi: true, rolls: 3, specific: 2, roundMin: 5, subsFor: 0, subsAgainst: 0, tags: [], durationMin: 75, intensity: 4 }
+  const sessions = [session, { ...session, id: 'b', date: '2026-06-12', durationMin: 90, rolls: 8, gi: false },
+    { ...session, id: 'c', date: '2026-06-23', durationMin: 60, rolls: 2 },
+    { ...session, id: 'd', date: '2026-05-03', rolls: 7 }, { ...session, id: 'e', date: '2026-05-25', rolls: 4 },
+    { ...session, id: 'later', date: '2026-06-25', rolls: 30 }]
+  const promotions = [{ id: 'p', date: '2026-06-12', createdAt: 123456, updatedAt: 123456, belt: 'blue', stripes: 1 }]
+  const original = JSON.stringify({ sessions, promotions })
+  const { page, click, raw } = await open(t, { [key]: original })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await click('Progress')
+  await click('Training')
+  await click('Month & year')
+  const view = page.locator('.period-review')
+  assert.equal(await view.locator('h2').innerText(), 'June 2026')
+  assert.ok(await view.locator('.chip').evaluateAll(chips => chips.every(chip =>
+    chip.scrollWidth <= chip.clientWidth && chip.offsetHeight <= 46)))
+  assert.ok(await page.getByRole('button', { name: 'Next review month' }).isDisabled())
+  assert.deepEqual(await view.locator('tbody tr:first-child td').allTextContents(), ['3', '1', '+2'])
+  assert.match(await view.innerText(), /New record[\s\S]*Blue belt · 1 stripe/)
+  assert.equal(await view.locator('.review-chart button').count(), 4)
+  await click('Rounds')
+  assert.equal(await view.locator('.trend-heading span').innerText(), '19')
+  await click('Previous review month')
+  assert.equal(await view.locator('.trend-heading span').innerText(), '15')
+  await click('This month')
+  await click('Yearly')
+  assert.equal(await view.locator('h2').innerText(), '2026')
+  assert.equal(await view.locator('.trend-heading span').innerText(), '34')
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  await click('Previous review year')
+  assert.equal(await view.locator('.review-chart button').count(), 12)
+  assert.ok(await page.evaluate(() => document.querySelector('.screens').scrollWidth <= innerWidth))
+  assert.equal(await view.locator('.trend-heading span').innerText(), '0')
+  await click('Next review year')
+  await view.locator('.review-chart button').nth(4).click()
+  await click('Review month →')
+  assert.equal(await view.locator('h2').innerText(), 'May 2026')
+  await view.locator('.review-chart button').first().click()
+  await click('Review week →')
+  assert.match(await page.locator('.weekly-review h2').innerText(), /Apr 27 – May 3/)
+  await click('Month & year')
+  assert.equal(await view.locator('h2').innerText(), 'May 2026')
+  assert.equal(await raw(key), original)
+  await page.reload()
+  assert.equal(await raw(key), original)
+})
+
+test('a sync pull refreshes the annual review and leaves missing time and load unavailable', async t => {
+  const { page, click, uploads } = await open(t, {}, true)
+  await page.route(/\/rest\/v1\/sessions\?/, route => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    json: [{ id: 'remote', date: '2026-06-12', title: 'Class', gi: true, rolls: 3, specific: 4,
+      round_min: 5, tags: [], created_at: '2026-06-12T12:00:00Z', updated_at: '2026-06-12T12:01:00Z' }],
+  }))
+  await click('Progress')
+  await click('Training')
+  await click('Month & year')
+  await click('Yearly')
+  await click('Rounds')
+  const view = page.locator('.period-review')
+  assert.equal(await view.locator('.trend-heading span').innerText(), '0')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { value: true })
+    window.dispatchEvent(new Event('online'))
+  })
+  await view.locator('.trend-heading').getByText('7', { exact: true }).waitFor()
+  await view.getByText('First logged session').waitFor()
+  for (const metric of ['Time', 'Load']) {
+    await click(metric)
+    assert.equal(await view.locator('.trend-heading span').innerText(), '—')
+    assert.match(await view.locator('.review-chart button').last().getAttribute('aria-label'), /incomplete/)
+  }
+  await click('Home')
+  await page.getByText('Synced', { exact: true }).waitFor()
+  assert.equal(uploads.length, 0)
+})
